@@ -1,0 +1,170 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Paleta principal: Azul marino */
+  --color-navy-950: #071426;
+  --color-navy-900: #0B1F3A;
+  --color-navy-800: #12305A;
+  --color-navy-700: #1B4275;
+  --color-navy-100: #E5ECF5;
+  --color-navy-50: #F3F6FA;
+
+  /* Acento secundario sobrio */
+  --color-accent-700: #21496B;
+  --color-accent-600: #2B5B84;
+  --color-accent-100: #E8F0F7;
+
+  /* Superficies y neutros */
+  --color-canvas: #F6F7F9;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F1F3F6;
+  --color-border: #DDE2E9;
+  --color-border-strong: #C3CCD8;
+
+  /* Texto */
+  --color-ink-900: #0F172A;
+  --color-ink-700: #334155;
+  --color-ink-500: #5B6779;
+  --color-ink-400: #788496;
+
+  /* Estados semánticos apagados */
+  --color-success-bg: #EEF6F1;
+  --color-success-text: #1F5B3A;
+  --color-success-border: #C1DCCB;
+
+  --color-danger-bg: #FBF0F0;
+  --color-danger-text: #8B2626;
+  --color-danger-border: #E6C3C3;
+
+  --color-warning-bg: #FBF7EC;
+  --color-warning-text: #755013;
+  --color-warning-border: #E6D5AC;
+}
+
+:root {
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-subtle: 0 1px 2px 0 rgb(11 31 58 / 0.05);
+  --shadow-card: 0 1px 3px 0 rgb(11 31 58 / 0.06), 0 1px 2px -1px rgb(11 31 58 / 0.04);
+  --shadow-modal: 0 12px 28px -6px rgb(11 31 58 / 0.16), 0 4px 10px -4px rgb(11 31 58 / 0.08);
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 220ms;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink-900);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--color-navy-100);
+    color: var(--color-navy-900);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-navy-700);
+    outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea {
+    caret-color: var(--color-navy-900);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Transiciones suaves entre rutas */
+.route-fade-enter-active,
+.route-fade-leave-active {
+  transition: opacity var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.route-fade-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.route-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-2px);
+}
+
+/* Transición de modales */
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity var(--duration-normal) var(--ease-standard);
+}
+
+.modal-fade-enter-active .modal-panel,
+.modal-fade-leave-active .modal-panel {
+  transition: opacity var(--duration-normal) var(--ease-standard),
+    transform var(--duration-normal) var(--ease-standard);
+}
+
+.modal-fade-enter-from,
+.modal-fade-leave-to {
+  opacity: 0;
+}
+
+.modal-fade-enter-from .modal-panel,
+.modal-fade-leave-to .modal-panel {
+  opacity: 0;
+  transform: translateY(6px) scale(0.985);
+}
+
+/* Transición de toasts */
+.toast-slide-enter-active,
+.toast-slide-leave-active {
+  transition: opacity var(--duration-normal) var(--ease-standard),
+    transform var(--duration-normal) var(--ease-standard);
+}
+
+.toast-slide-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.toast-slide-leave-to {
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+/* Aparición suave escalonada de secciones */
+@keyframes sectionReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.section-reveal {
+  animation: sectionReveal var(--duration-normal) var(--ease-standard) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

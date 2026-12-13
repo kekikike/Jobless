@@ -1,0 +1,11 @@
+# Configuración local de herramientas/agentes
+.gemini/
+
+# Archivos de entorno (cada PC crea los suyos desde .env.example)
+.env
+.env.*
+!.env.example
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
