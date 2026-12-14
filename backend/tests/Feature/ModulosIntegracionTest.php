@@ -1,0 +1,164 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Adapters\Contracts\AIProviderInterface;
+use App\Adapters\Contracts\ScraperInterface;
+use App\Models\OfertaLaboral;
+use App\Models\Usuario;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class ModulosIntegracionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Usuario $usuario;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+        $this->usuario = Usuario::where('nombre_usuario', 'lucia')->firstOrFail();
+        Sanctum::actingAs($this->usuario);
+    }
+
+    public function test_crud_portafolio_proyectos(): void
+    {
+        $res = $this->postJson('/api/perfil/proyectos', [
+            'titulo' => 'API de Analítica Tech',
+            'descripcion' => 'Servicio REST en Laravel y MySQL.',
+            'tecnologias' => ['Laravel', 'MySQL', 'Docker'],
+            'url' => 'https://demo.ejemplo.com',
+        ]);
+
+        $res->assertCreated()
+            ->assertJsonPath('data.titulo', 'API de Analítica Tech');
+
+        $id = $res->json('data.id_proyecto');
+
+        $this->getJson('/api/perfil/proyectos')
+            ->assertOk()
+            ->assertJsonFragment(['titulo' => 'API de Analítica Tech']);
+
+        $this->putJson("/api/perfil/proyectos/{$id}", [
+            'titulo' => 'API de Analítica Tech v2',
+            'descripcion' => 'Actualizada con Redis.',
+            'tecnologias' => ['Laravel', 'MySQL'],
+        ])->assertOk()
+            ->assertJsonPath('data.titulo', 'API de Analítica Tech v2');
+
+        $this->deleteJson("/api/perfil/proyectos/{$id}")->assertOk();
+    }
+
+    public function test_ingesta_url_con_firecrawl_mock_y_deduplicacion(): void
+    {
+        $this->app->bind(ScraperInterface::class, fn () => new class implements ScraperInterface
+        {
+            public function scrape(string $url, array $opciones = []): array
+            {
+                return [
+                    'markdown' => "# Senior Laravel & Vue Developer\n\nRequisitos: PHP, Laravel, Vue.js, MySQL, Docker.\nSalario: $3,000 USD. Modalidad remoto.",
+                    'metadata' => ['title' => 'Senior Laravel & Vue Developer', 'ogSiteName' => 'TechCorp'],
+                    'url' => $url,
+                ];
+            }
+        });
+
+        $url = 'https://ejemplo-portal.com/jobs/senior-laravel-vue';
+
+        $primera = $this->postJson('/api/ingesta/url', ['url' => $url]);
+        $primera->assertCreated()
+            ->assertJsonPath('estado', 'creada')
+            ->assertJsonPath('data.empresa', 'TechCorp')
+            ->assertJsonPath('data.modalidad', 'remoto');
+
+        // Segunda llamada con la misma URL debe deduplicarse
+        $segunda = $this->postJson('/api/ingesta/url', ['url' => $url]);
+        $segunda->assertOk()
+            ->assertJsonPath('estado', 'duplicada');
+    }
+
+    public function test_analisis_afinidad_brechas_y_generacion_carta_con_ia_mock(): void
+    {
+        $this->app->bind(AIProviderInterface::class, fn () => new class implements AIProviderInterface
+        {
+            public function generarTexto(string $prompt, array $opciones = []): string
+            {
+                return 'Respuesta generada por Gemini Mock para pruebas.';
+            }
+
+            public function generarJson(string $prompt, array $opciones = []): array
+            {
+                return ['habilidades' => ['Laravel', 'Vue.js', 'MySQL']];
+            }
+        });
+
+        $oferta = OfertaLaboral::firstOrFail();
+
+        $analisis = $this->postJson("/api/ofertas/{$oferta->id_oferta}/afinidad", [
+            'forzar_ia' => true,
+        ]);
+
+        $analisis->assertOk()
+            ->assertJsonStructure([
+                'data' => [
+                    'porcentaje_afinidad',
+                    'habilidades_coincidentes',
+                    'habilidades_faltantes',
+                    'proyectos_sugeridos',
+                    'resumen_ia',
+                    'usado_llm',
+                ],
+            ])
+            ->assertJsonPath('data.usado_llm', true);
+
+        $carta = $this->postJson('/api/cartas/generar', [
+            'id_oferta' => $oferta->id_oferta,
+            'tono' => 'profesional',
+        ]);
+
+        $carta->assertCreated()
+            ->assertJsonPath('data.generada_con_ia', true)
+            ->assertJsonPath('data.contenido', 'Respuesta generada por Gemini Mock para pruebas.');
+    }
+
+    public function test_flujo_postulacion_kanban_y_dashboard(): void
+    {
+        $oferta = OfertaLaboral::firstOrFail();
+
+        $creada = $this->postJson('/api/postulaciones', [
+            'id_oferta' => $oferta->id_oferta,
+            'notas' => 'Postulé por la plataforma.',
+        ]);
+
+        $creada->assertCreated()
+            ->assertJsonPath('data.estado', 'postulado');
+
+        $idPostulacion = $creada->json('data.id_postulacion');
+
+        $this->patchJson("/api/postulaciones/{$idPostulacion}/estado", [
+            'estado' => 'entrevista',
+            'orden' => 1,
+        ])->assertOk()
+            ->assertJsonPath('data.estado', 'entrevista');
+
+        $this->getJson('/api/kanban')
+            ->assertOk()
+            ->assertJsonStructure([
+                'data' => ['postulado', 'en_revision', 'entrevista', 'oferta', 'cerrado'],
+            ]);
+
+        $this->getJson('/api/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.personal.total_postulaciones', 1)
+            ->assertJsonStructure([
+                'data' => [
+                    'mercado' => ['total_ofertas_vigentes', 'top_tecnologias', 'modalidades'],
+                    'personal' => ['total_postulaciones', 'en_proceso', 'ofertas_recibidas', 'tasa_entrevista', 'por_estado'],
+                ],
+            ]);
+    }
+}

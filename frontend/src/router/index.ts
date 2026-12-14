@@ -8,7 +8,31 @@ const router = createRouter({
       path: '/',
       name: 'inicio',
       component: () => import('@/views/InicioView.vue'),
-      meta: { requiresAuth: true, title: 'Inicio' },
+      meta: { requiresAuth: true, title: 'Dashboard' },
+    },
+    {
+      path: '/ofertas',
+      name: 'ofertas',
+      component: () => import('@/views/OfertasView.vue'),
+      meta: { requiresAuth: true, title: 'Ofertas Laborales' },
+    },
+    {
+      path: '/kanban',
+      name: 'kanban',
+      component: () => import('@/views/KanbanView.vue'),
+      meta: { requiresAuth: true, title: 'Tablero Kanban' },
+    },
+    {
+      path: '/cartas',
+      name: 'cartas',
+      component: () => import('@/views/CartasView.vue'),
+      meta: { requiresAuth: true, title: 'Cartas de Presentación' },
+    },
+    {
+      path: '/fuentes',
+      name: 'fuentes',
+      component: () => import('@/views/FuentesView.vue'),
+      meta: { requiresAuth: true, title: 'Fuentes e Ingesta' },
     },
     {
       path: '/perfil',

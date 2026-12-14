@@ -13,6 +13,8 @@ interface PerfilRepositoryInterface
 
     public function obtenerPorUsuarioConDetalles(int $idUsuario): Perfil;
 
+    public function buscarPorUsuarioId(int $idUsuario): ?Perfil;
+
     /**
      * @param  array<string, mixed>  $datos
      */

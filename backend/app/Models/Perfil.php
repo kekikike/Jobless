@@ -54,4 +54,9 @@ class Perfil extends Model
             'id_habilidad'
         )->withPivot(['nivel', 'anios_experiencia']);
     }
+
+    public function calculosAfinidad(): HasMany
+    {
+        return $this->hasMany(CalculoAfinidad::class, 'id_perfil', 'id_perfil');
+    }
 }

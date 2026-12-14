@@ -30,4 +30,24 @@ class Habilidad extends Model
             'id_perfil'
         )->withPivot(['nivel', 'anios_experiencia']);
     }
+
+    public function ofertas(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            OfertaLaboral::class,
+            'habilidad_oferta',
+            'id_habilidad',
+            'id_oferta'
+        )->withPivot(['obligatoria']);
+    }
+
+    public function proyectos(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Proyecto::class,
+            'habilidad_proyecto',
+            'id_habilidad',
+            'id_proyecto'
+        );
+    }
 }

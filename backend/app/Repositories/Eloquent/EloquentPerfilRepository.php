@@ -25,6 +25,14 @@ class EloquentPerfilRepository implements PerfilRepositoryInterface
             ->firstOrFail();
     }
 
+    public function buscarPorUsuarioId(int $idUsuario): ?Perfil
+    {
+        return Perfil::query()
+            ->with(['enlaces', 'formaciones', 'experiencias', 'habilidades'])
+            ->where('id_usuario', $idUsuario)
+            ->first();
+    }
+
     public function actualizar(Perfil $perfil, array $datos): Perfil
     {
         $perfil->update($datos);

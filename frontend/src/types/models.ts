@@ -65,6 +65,138 @@ export interface Perfil {
   formaciones?: Formacion[]
   experiencias?: Experiencia[]
   habilidades?: Habilidad[]
+  proyectos?: ProyectoPortafolio[]
+}
+
+export interface ProyectoPortafolio {
+  id_proyecto: number
+  id_perfil: number
+  titulo: string
+  descripcion: string
+  tecnologias: string[]
+  url: string | null
+  repositorio_url: string | null
+  created_at: string | null
+}
+
+export type TipoFuente = 'bolsa_local' | 'remoto' | 'freelance'
+export type ModalidadOferta = 'remoto' | 'local' | 'hibrido' | 'freelance'
+export type EstadoPostulacion = 'postulado' | 'en_revision' | 'entrevista' | 'oferta' | 'cerrado'
+
+export interface FuentePortal {
+  id_fuente: number
+  nombre: string
+  url_base: string
+  url?: string
+  activa: boolean
+  frecuencia_minutos: number
+  ofertas_count?: number
+  created_at: string | null
+}
+
+export interface OfertaLaboral {
+  id_oferta: number
+  id_fuente: number | null
+  titulo: string
+  empresa: string
+  descripcion: string
+  requisitos: string | null
+  salario: string | null
+  modalidad: ModalidadOferta
+  ubicacion: string | null
+  url_origen: string | null
+  fecha_publicacion: string | null
+  vigente: boolean
+  skills_extraidas: boolean
+  fuente?: FuentePortal | null
+  habilidades?: Habilidad[]
+  created_at: string | null
+}
+
+export interface ProyectoSugerido {
+  id_proyecto: number
+  titulo: string
+  url: string | null
+  coincidencias: number
+  tecnologias_relevantes: string[]
+}
+
+export interface AnalisisAfinidad {
+  id_analisis: number
+  id_usuario: number
+  id_oferta: number
+  porcentaje_afinidad: number
+  habilidades_coincidentes: string[]
+  habilidades_faltantes: string[]
+  proyectos_sugeridos: ProyectoSugerido[]
+  resumen_ia: string | null
+  usado_llm: boolean
+  updated_at: string | null
+}
+
+export interface CartaPresentacion {
+  id_carta: number
+  id_usuario: number
+  id_oferta: number | null
+  titulo: string
+  contenido: string
+  generada_con_ia: boolean
+  oferta?: OfertaLaboral | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface Postulacion {
+  id_postulacion: number
+  id_usuario: number
+  id_oferta: number
+  id_carta: number | null
+  estado: EstadoPostulacion
+  orden: number
+  notas: string | null
+  fecha_postulacion: string | null
+  oferta?: OfertaLaboral | null
+  carta?: CartaPresentacion | null
+  updated_at: string | null
+}
+
+export type TableroKanban = Record<EstadoPostulacion, Postulacion[]>
+
+export interface RegistroError {
+  id_error: number
+  id_fuente: number | null
+  modulo: 'ingesta' | 'ia' | 'sistema'
+  mensaje: string
+  contexto: Record<string, unknown> | null
+  intentos: number
+  resuelto: boolean
+  fuente?: FuentePortal | null
+  created_at: string | null
+}
+
+export interface DashboardResumen {
+  mercado: {
+    total_ofertas_vigentes: number
+    top_tecnologias: {
+      id_habilidad: number
+      nombre: string
+      tipo: string
+      total_ofertas: number
+      porcentaje: number
+    }[]
+    modalidades: {
+      modalidad: ModalidadOferta
+      total: number
+      porcentaje: number
+    }[]
+  }
+  personal: {
+    total_postulaciones: number
+    en_proceso: number
+    ofertas_recibidas: number
+    tasa_entrevista: number
+    por_estado: Record<EstadoPostulacion, number>
+  }
 }
 
 export interface Usuario {

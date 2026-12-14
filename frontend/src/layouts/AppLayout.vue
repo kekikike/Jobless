@@ -1,7 +1,17 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { Briefcase, Home, LogOut, Menu, User, X } from 'lucide-vue-next'
+import {
+  Briefcase,
+  FileText,
+  Globe,
+  Home,
+  KanbanSquare,
+  LogOut,
+  Menu,
+  User,
+  X,
+} from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import { usePerfilStore } from '@/stores/perfil'
 import { useToast } from '@/composables/useToast'
@@ -15,6 +25,15 @@ const { showSuccess, showError } = useToast()
 
 const menuMovilAbierto = ref(false)
 const cerrandoSesion = ref(false)
+
+const navItems = [
+  { to: '/', label: 'Dashboard', icon: Home, exact: true },
+  { to: '/ofertas', label: 'Ofertas', icon: Briefcase, exact: false },
+  { to: '/kanban', label: 'Kanban', icon: KanbanSquare, exact: false },
+  { to: '/cartas', label: 'Cartas', icon: FileText, exact: false },
+  { to: '/fuentes', label: 'Fuentes', icon: Globe, exact: false },
+  { to: '/perfil', label: 'Perfil', icon: User, exact: false },
+]
 
 async function handleLogout(): Promise<void> {
   cerrandoSesion.value = true
@@ -38,11 +57,11 @@ async function handleLogout(): Promise<void> {
 <template>
   <div class="min-h-screen bg-canvas flex flex-col">
     <header class="bg-navy-900 text-white border-b border-navy-800 sticky top-0 z-40">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-8">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-6">
           <RouterLink
             to="/"
-            class="flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity"
+            class="flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity shrink-0"
           >
             <span
               class="inline-flex items-center justify-center w-8 h-8 rounded-[var(--radius-sm)] bg-navy-800 border border-navy-700"
@@ -52,45 +71,30 @@ async function handleLogout(): Promise<void> {
             <span class="font-semibold text-base tracking-[-0.01em]">Jobless</span>
           </RouterLink>
 
-          <nav class="hidden md:flex items-center gap-1" aria-label="Navegación principal">
+          <nav class="hidden lg:flex items-center gap-1" aria-label="Navegación principal">
             <RouterLink
-              to="/"
-              v-slot="{ isExactActive }"
+              v-for="item in navItems"
+              :key="item.to"
+              :to="item.to"
+              v-slot="{ isActive, isExactActive }"
               class="rounded-[var(--radius-md)]"
             >
               <span
                 :class="[
-                  'inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-[var(--radius-md)] transition-colors duration-[var(--duration-fast)]',
-                  isExactActive
+                  'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-medium rounded-[var(--radius-md)] transition-colors duration-[var(--duration-fast)]',
+                  (item.exact ? isExactActive : isActive)
                     ? 'bg-navy-800 text-white'
                     : 'text-navy-100/80 hover:text-white hover:bg-navy-800/60',
                 ]"
               >
-                <Home class="w-4 h-4" aria-hidden="true" />
-                Inicio
-              </span>
-            </RouterLink>
-            <RouterLink
-              to="/perfil"
-              v-slot="{ isActive }"
-              class="rounded-[var(--radius-md)]"
-            >
-              <span
-                :class="[
-                  'inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-[var(--radius-md)] transition-colors duration-[var(--duration-fast)]',
-                  isActive
-                    ? 'bg-navy-800 text-white'
-                    : 'text-navy-100/80 hover:text-white hover:bg-navy-800/60',
-                ]"
-              >
-                <User class="w-4 h-4" aria-hidden="true" />
-                Mi Perfil
+                <component :is="item.icon" class="w-4 h-4" aria-hidden="true" />
+                {{ item.label }}
               </span>
             </RouterLink>
           </nav>
         </div>
 
-        <div class="hidden md:flex items-center gap-3">
+        <div class="hidden lg:flex items-center gap-3">
           <div class="text-right">
             <p class="text-sm font-medium text-white leading-tight">
               {{ authStore.nombreCompleto }}
@@ -115,7 +119,7 @@ async function handleLogout(): Promise<void> {
 
         <button
           type="button"
-          class="md:hidden p-2 rounded-[var(--radius-md)] text-navy-100 hover:bg-navy-800 transition-colors cursor-pointer"
+          class="lg:hidden p-2 rounded-[var(--radius-md)] text-navy-100 hover:bg-navy-800 transition-colors cursor-pointer"
           :aria-expanded="menuMovilAbierto"
           aria-label="Abrir menú de navegación"
           @click="menuMovilAbierto = !menuMovilAbierto"
@@ -127,27 +131,21 @@ async function handleLogout(): Promise<void> {
 
       <div
         v-if="menuMovilAbierto"
-        class="md:hidden border-t border-navy-800 bg-navy-900 px-4 py-3 space-y-2"
+        class="lg:hidden border-t border-navy-800 bg-navy-900 px-4 py-3 space-y-2"
       >
         <div class="pb-2 border-b border-navy-800">
           <p class="text-sm font-medium text-white">{{ authStore.nombreCompleto }}</p>
           <p class="text-xs text-navy-100/75">@{{ authStore.usuario?.nombre_usuario }}</p>
         </div>
         <RouterLink
-          to="/"
+          v-for="item in navItems"
+          :key="item.to"
+          :to="item.to"
           class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-navy-100 hover:bg-navy-800 rounded-[var(--radius-md)]"
           @click="menuMovilAbierto = false"
         >
-          <Home class="w-4 h-4" aria-hidden="true" />
-          Inicio
-        </RouterLink>
-        <RouterLink
-          to="/perfil"
-          class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-navy-100 hover:bg-navy-800 rounded-[var(--radius-md)]"
-          @click="menuMovilAbierto = false"
-        >
-          <User class="w-4 h-4" aria-hidden="true" />
-          Mi Perfil
+          <component :is="item.icon" class="w-4 h-4" aria-hidden="true" />
+          {{ item.label }}
         </RouterLink>
         <div class="pt-1">
           <Button
@@ -164,7 +162,7 @@ async function handleLogout(): Promise<void> {
       </div>
     </header>
 
-    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <slot />
     </main>
   </div>

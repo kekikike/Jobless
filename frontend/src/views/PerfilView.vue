@@ -12,6 +12,7 @@ import EnlacesSection from '@/components/perfil/EnlacesSection.vue'
 import FormacionesSection from '@/components/perfil/FormacionesSection.vue'
 import ExperienciasSection from '@/components/perfil/ExperienciasSection.vue'
 import HabilidadesSection from '@/components/perfil/HabilidadesSection.vue'
+import ProyectosSection from '@/components/perfil/ProyectosSection.vue'
 
 const perfilStore = usePerfilStore()
 const { showError } = useToast()
@@ -22,6 +23,7 @@ const secciones = [
   { id: 'formacion', label: 'Formación' },
   { id: 'experiencia', label: 'Experiencia' },
   { id: 'habilidades', label: 'Habilidades' },
+  { id: 'portafolio', label: 'Portafolio' },
 ]
 
 onMounted(async () => {
@@ -89,6 +91,9 @@ onMounted(async () => {
         </div>
         <div id="habilidades" class="scroll-mt-20 section-reveal" style="animation-delay: 160ms">
           <HabilidadesSection />
+        </div>
+        <div id="portafolio" class="scroll-mt-20 section-reveal" style="animation-delay: 200ms">
+          <ProyectosSection />
         </div>
       </div>
     </div>
