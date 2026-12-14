@@ -28,6 +28,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/perfil', [PerfilController::class, 'show']);
     Route::put('/perfil', [PerfilController::class, 'update']);
+    Route::get('/perfil/exportar-cv', [PerfilController::class, 'exportarCv']);
 
     Route::get('/perfil/enlaces', [EnlaceController::class, 'index']);
     Route::post('/perfil/enlaces', [EnlaceController::class, 'store']);
@@ -64,6 +65,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/ingesta/url', [IngestaController::class, 'ingerirUrl']);
     Route::post('/ingesta/ejecutar', [IngestaController::class, 'ejecutarFuentes']);
+    Route::get('/monitoreo/tareas', [IngestaController::class, 'tareas']);
     Route::get('/monitoreo/errores', [IngestaController::class, 'errores']);
     Route::patch('/monitoreo/errores/{error}/resolver', [IngestaController::class, 'resolverError']);
 

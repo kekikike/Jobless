@@ -157,6 +157,11 @@ export interface Postulacion {
   fecha_postulacion: string | null
   oferta?: OfertaLaboral | null
   carta?: CartaPresentacion | null
+  historial?: {
+    id_historial: number
+    etapa: string | null
+    fecha_cambio: string | null
+  }[]
   updated_at: string | null
 }
 

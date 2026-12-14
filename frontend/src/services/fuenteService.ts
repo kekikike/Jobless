@@ -2,10 +2,21 @@ import api from '@/services/api'
 import type { FuentePortal, OfertaLaboral, RegistroError } from '@/types/models'
 
 export interface FuentePayload {
-  nombre: string
-  url_base: string
+  nombre?: string
+  url_base?: string
   activa?: boolean
   frecuencia_minutos?: number
+}
+
+export interface TareaIngestaItem {
+  id_tarea: number
+  id_fuente: number | null
+  fuente: string
+  estado: string
+  ofertas_extraidas: number
+  ofertas_nuevas: number
+  fecha_inicio: string | null
+  fecha_fin: string | null
 }
 
 export async function listarFuentes(): Promise<FuentePortal[]> {
@@ -58,5 +69,10 @@ export async function listarErrores(): Promise<RegistroError[]> {
 
 export async function resolverError(id: number): Promise<RegistroError> {
   const { data } = await api.patch<{ data: RegistroError }>(`/monitoreo/errores/${id}/resolver`)
+  return data.data
+}
+
+export async function listarTareas(): Promise<TareaIngestaItem[]> {
+  const { data } = await api.get<{ data: TareaIngestaItem[] }>('/monitoreo/tareas')
   return data.data
 }

@@ -17,20 +17,19 @@ El proyecto está dividido en dos aplicaciones independientes dentro del mismo r
 | `backend/` | Laravel 12 (PHP 8.2+) | API REST JSON con autenticación por tokens |
 | `frontend/` | Vue 3 + Vite + TypeScript + Tailwind CSS | SPA que consume la API |
 
-### Alcance implementado: Módulo 1 — Usuarios y Perfiles
+### Alcance implementado: Módulos 1 a 5 (Sistema Completo — RF-01 a RF-24)
 
-- Registro de postulantes e inicio/cierre de sesión con tokens **Bearer** usando **Laravel Sanctum**.
-- Inicio de sesión mediante **nombre de usuario** y contraseña.
-- Nombre de usuario y correo electrónico **únicos** por cuenta.
-- Creación transaccional del usuario (`postulante`) y de un perfil vacío al registrarse.
-- Gestión completa del perfil profesional:
-  - Datos básicos (titular, resumen, ubicación).
-  - Enlaces profesionales (GitHub, LinkedIn, portafolio, etc.).
-  - Formación académica.
-  - Experiencia laboral.
-  - Habilidades técnicas con nivel y años de experiencia.
-- Autorización por propietario: cada usuario solo puede leer y modificar su propio perfil.
-- Validaciones y mensajes de error en español.
+- **Módulo 1 — Usuarios, Perfiles, CV y Portafolio (`RF-01` a `RF-04`)**:
+  - Registro e inicio/cierre de sesión por **nombre de usuario** con tokens Bearer (**Laravel Sanctum**).
+  - Gestión de perfil profesional, enlaces, formación, experiencia, habilidades técnicas, **portafolio de proyectos** (`proyectos` + `habilidad_proyecto`) y **exportación de CV estructurado** (`GET /api/perfil/exportar-cv`).
+- **Módulo 2 — Ingesta y Extracción Automatizada (`RF-05` a `RF-10`)**:
+  - Catálogo de `fuentes_portales`, rastreo con **Firecrawl** (`FirecrawlAdapter`), normalización (`NormalizadorService`), deduplicación SHA-256 (`DeduplicadorService`), registro de `tareas_ingesta`, monitoreo de `registros_errores` y ejecución programada diaria (`php artisan ingesta:ejecutar`).
+- **Módulo 3 — Motor de IA, Extracción y Análisis de Brechas (`RF-11` a `RF-14`, `RF-16`)**:
+  - Integración con **Google Gemini** (`GeminiAdapter`) optimizada para cuidar cuota (persistencia en `calculos_afinidad`, `brechas_habilidad` y `sugerencias_proyecto`, con detección local previa y respaldo automático).
+- **Módulo 4 — Generación Asistida de Cartas (`RF-15`, `RF-17`)**:
+  - Redacción personalizada con Gemini, edición, copia al portapapeles y exportación a `.txt`.
+- **Módulo 5 — Postulaciones, Kanban y Dashboard Analítico (`RF-18` a `RF-24`)**:
+  - Listado/detalle de vacantes con filtros por texto, modalidad y tecnología; tablero **Kanban Drag & Drop** de 5 etapas con auditoría en `historial_etapas`; dashboard de stacks más demandados, modalidades y métricas personales.
 
 ### Arquitectura del backend
 
@@ -143,6 +142,13 @@ DB_USERNAME=root
 DB_PASSWORD=tu_password
 
 CORS_ALLOWED_ORIGINS=http://localhost:5173
+
+FIRECRAWL_API_URL=https://api.firecrawl.dev/v1
+FIRECRAWL_API_KEY=tu_api_key_firecrawl
+
+GEMINI_API_URL=https://generativelanguage.googleapis.com/v1beta
+GEMINI_API_KEY=tu_api_key_gemini
+GEMINI_MODEL=gemini-2.0-flash
 ```
 
 Crea las tablas y carga los datos iniciales (roles, catálogo de habilidades y usuarios de prueba):

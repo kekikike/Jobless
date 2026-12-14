@@ -3,13 +3,16 @@ import { onMounted, reactive, ref } from 'vue'
 import { AlertCircle, CheckCircle2, Globe, Play, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 import type { FuentePortal, RegistroError } from '@/types/models'
 import {
+  actualizarFuente,
   crearFuente,
   ejecutarFuentes,
   eliminarFuente,
   ingerirUrl,
   listarErrores,
   listarFuentes,
+  listarTareas,
   resolverError,
+  type TareaIngestaItem,
 } from '@/services/fuenteService'
 import { extractErrorMessage } from '@/services/api'
 import { useToast } from '@/composables/useToast'
@@ -24,6 +27,7 @@ const { showSuccess, showError } = useToast()
 
 const fuentes = ref<FuentePortal[]>([])
 const errores = ref<RegistroError[]>([])
+const tareas = ref<TareaIngestaItem[]>([])
 const cargando = ref(false)
 const rastreandoUrl = ref(false)
 const ejecutandoLote = ref(false)
@@ -42,9 +46,10 @@ const nuevaFuente = reactive({
 async function cargarTodo(): Promise<void> {
   cargando.value = true
   try {
-    const [f, e] = await Promise.all([listarFuentes(), listarErrores()])
+    const [f, e, t] = await Promise.all([listarFuentes(), listarErrores(), listarTareas()])
     fuentes.value = f
     errores.value = e
+    tareas.value = t
   } catch (error) {
     showError(extractErrorMessage(error, 'No se pudo cargar el módulo de fuentes e ingesta.'))
   } finally {
@@ -104,6 +109,16 @@ async function handleCrearFuente(): Promise<void> {
     showError(extractErrorMessage(error, 'No se pudo registrar la fuente.'))
   } finally {
     guardandoFuente.value = false
+  }
+}
+
+async function handleToggleFuente(fuente: FuentePortal): Promise<void> {
+  try {
+    await actualizarFuente(fuente.id_fuente, { activa: !fuente.activa })
+    showSuccess(fuente.activa ? 'Fuente pausada.' : 'Fuente activada.')
+    await cargarTodo()
+  } catch (error) {
+    showError(extractErrorMessage(error, 'No se pudo cambiar el estado de la fuente.'))
   }
 }
 
@@ -208,6 +223,9 @@ onMounted(cargarTodo)
               <Badge variant="neutral" class="tabular-nums">
                 {{ fuente.ofertas_count ?? 0 }} ofertas
               </Badge>
+              <Button variant="ghost" size="sm" @click="handleToggleFuente(fuente)">
+                {{ fuente.activa ? 'Pausar' : 'Activar' }}
+              </Button>
               <Button
                 variant="secondary"
                 size="sm"
@@ -220,6 +238,36 @@ onMounted(cargarTodo)
               <Button variant="ghost" size="sm" @click="handleEliminarFuente(fuente.id_fuente)">
                 <Trash2 class="w-3.5 h-3.5 text-danger-text" />
               </Button>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <Card
+        title="Historial de ejecuciones de ingesta"
+        description="Registro de tareas ejecutadas con Firecrawl (extraídas vs. nuevas deduplicadas)."
+      >
+        <div v-if="tareas.length === 0" class="text-sm text-ink-500 py-2">
+          Aún no se registraron ejecuciones de ingesta.
+        </div>
+        <div v-else class="divide-y divide-border">
+          <div
+            v-for="t in tareas"
+            :key="t.id_tarea"
+            class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+          >
+            <div class="flex items-center gap-2">
+              <Badge :variant="t.estado === 'completada' ? 'success' : t.estado === 'fallida' ? 'danger' : 'warning'">
+                {{ t.estado }}
+              </Badge>
+              <span class="font-medium text-ink-900">{{ t.fuente }}</span>
+            </div>
+            <div class="flex items-center gap-3 text-ink-600 tabular-nums">
+              <span>Extraídas: {{ t.ofertas_extraidas }}</span>
+              <span>Nuevas: {{ t.ofertas_nuevas }}</span>
+              <span v-if="t.fecha_inicio" class="text-ink-500">
+                {{ new Date(t.fecha_inicio).toLocaleString('es-BO') }}
+              </span>
             </div>
           </div>
         </div>

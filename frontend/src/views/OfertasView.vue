@@ -12,10 +12,11 @@ import {
   Sparkles,
   AlertTriangle,
 } from 'lucide-vue-next'
-import type { AnalisisAfinidad, ModalidadOferta, OfertaLaboral } from '@/types/models'
+import type { AnalisisAfinidad, CartaPresentacion, Habilidad, ModalidadOferta, OfertaLaboral } from '@/types/models'
 import { analizarAfinidad, listarOfertas } from '@/services/ofertaService'
-import { generarCartaIA } from '@/services/cartaService'
+import { generarCartaIA, listarCartas } from '@/services/cartaService'
 import { crearPostulacion } from '@/services/postulacionService'
+import { habilidadService } from '@/services/habilidadService'
 import { extractErrorMessage } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import AppLayout from '@/layouts/AppLayout.vue'
@@ -34,6 +35,10 @@ const ofertas = ref<OfertaLaboral[]>([])
 const cargando = ref(false)
 const buscar = ref('')
 const modalidad = ref<ModalidadOferta | ''>('')
+const idHabilidad = ref<number | ''>('')
+const catalogoHabilidades = ref<Habilidad[]>([])
+const cartasUsuario = ref<CartaPresentacion[]>([])
+const cartaSeleccionada = ref<number | ''>('')
 const paginaActual = ref(1)
 const ultimaPagina = ref(1)
 const totalOfertas = ref(0)
@@ -57,6 +62,7 @@ async function cargarOfertas(page = 1): Promise<void> {
     const res = await listarOfertas({
       buscar: buscar.value.trim() || undefined,
       modalidad: modalidad.value || undefined,
+      id_habilidad: idHabilidad.value || undefined,
       page,
     })
     ofertas.value = res.data
@@ -73,7 +79,11 @@ async function cargarOfertas(page = 1): Promise<void> {
 async function abrirDetalle(oferta: OfertaLaboral): Promise<void> {
   ofertaActiva.value = oferta
   analisis.value = null
-  await ejecutarAnalisis(false)
+  cartaSeleccionada.value = ''
+  await Promise.all([
+    ejecutarAnalisis(false),
+    listarCartas().then((c) => { cartasUsuario.value = c }).catch(() => {}),
+  ])
 }
 
 async function ejecutarAnalisis(forzarIA: boolean): Promise<void> {
@@ -112,6 +122,7 @@ async function handlePostular(): Promise<void> {
   try {
     await crearPostulacion({
       id_oferta: ofertaActiva.value.id_oferta,
+      id_carta: cartaSeleccionada.value ? Number(cartaSeleccionada.value) : null,
       estado: 'postulado',
     })
     showSuccess('Postulación agregada a tu tablero Kanban.')
@@ -124,7 +135,12 @@ async function handlePostular(): Promise<void> {
   }
 }
 
-onMounted(() => cargarOfertas(1))
+onMounted(async () => {
+  await Promise.all([
+    cargarOfertas(1),
+    habilidadService.buscarCatalogo().then((h) => { catalogoHabilidades.value = h }).catch(() => {}),
+  ])
+})
 </script>
 
 <template>
@@ -146,7 +162,7 @@ onMounted(() => cargarOfertas(1))
 
       <Card>
         <form
-          class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+          class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end"
           @submit.prevent="cargarOfertas(1)"
         >
           <div class="sm:col-span-2">
@@ -162,11 +178,27 @@ onMounted(() => cargarOfertas(1))
               v-model="modalidad"
               class="w-full h-10 px-3 text-sm bg-surface border border-border-strong rounded-[var(--radius-md)] text-ink-900"
             >
-              <option value="">Todas las modalidades</option>
+              <option value="">Todas</option>
               <option value="remoto">Remoto</option>
               <option value="hibrido">Híbrido</option>
               <option value="local">Local</option>
               <option value="freelance">Freelance</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-ink-700 mb-1.5">Tecnología</label>
+            <select
+              v-model="idHabilidad"
+              class="w-full h-10 px-3 text-sm bg-surface border border-border-strong rounded-[var(--radius-md)] text-ink-900"
+            >
+              <option value="">Todas</option>
+              <option
+                v-for="hab in catalogoHabilidades"
+                :key="hab.id_habilidad"
+                :value="hab.id_habilidad"
+              >
+                {{ hab.nombre }}
+              </option>
             </select>
           </div>
           <Button type="submit" block>
@@ -384,6 +416,21 @@ onMounted(() => cargarOfertas(1))
               </div>
             </div>
           </section>
+        </div>
+
+        <div v-if="ofertaActiva && cartasUsuario.length" class="mt-4 pt-3 border-t border-border">
+          <label class="block text-xs font-medium text-ink-700 mb-1.5">
+            Vincular carta de presentación al postular (opcional — RF-19)
+          </label>
+          <select
+            v-model="cartaSeleccionada"
+            class="w-full h-9 px-3 text-xs bg-surface border border-border-strong rounded-[var(--radius-md)] text-ink-900"
+          >
+            <option value="">Sin carta adjunta</option>
+            <option v-for="c in cartasUsuario" :key="c.id_carta" :value="c.id_carta">
+              {{ c.titulo }}
+            </option>
+          </select>
         </div>
 
         <template #footer>

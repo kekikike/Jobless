@@ -160,5 +160,82 @@ class ModulosIntegracionTest extends TestCase
                     'personal' => ['total_postulaciones', 'en_proceso', 'ofertas_recibidas', 'tasa_entrevista', 'por_estado'],
                 ],
             ]);
+
+        // Verificar que HistorialEtapa guardó ambos estados (postulado + entrevista)
+        $this->assertDatabaseCount('historial_etapas', 2);
+    }
+
+    public function test_validaciones_y_aislamiento_de_propiedad_entre_usuarios(): void
+    {
+        $oferta = OfertaLaboral::firstOrFail();
+
+        // Validaciones 422 en URL inválida y fuente duplicada
+        $this->postJson('/api/ingesta/url', ['url' => 'no-es-una-url'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['url']);
+
+        $this->postJson('/api/fuentes', [
+            'nombre' => 'Duplicada',
+            'url_base' => 'https://remoteok.com/remote-dev-jobs',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['url_base']);
+
+        // Crear carta y postulación como lucia
+        $cartaLucia = $this->postJson('/api/cartas', [
+            'titulo' => 'Carta privada de Lucia',
+            'contenido' => 'Contenido confidencial.',
+        ])->assertCreated()->json('data.id_carta');
+
+        $postulacionLucia = $this->postJson('/api/postulaciones', [
+            'id_oferta' => $oferta->id_oferta,
+            'id_carta' => $cartaLucia,
+        ])->assertCreated()->json('data.id_postulacion');
+
+        // Postulación duplicada a la misma oferta debe fallar con 422
+        $this->postJson('/api/postulaciones', [
+            'id_oferta' => $oferta->id_oferta,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['id_oferta']);
+
+        // Cambiar al usuario favio y verificar aislamiento de propiedad
+        $favio = Usuario::where('nombre_usuario', 'favio')->firstOrFail();
+        Sanctum::actingAs($favio);
+
+        $this->putJson("/api/cartas/{$cartaLucia}", [
+            'titulo' => 'Intento',
+            'contenido' => 'Intento',
+        ])->assertForbidden();
+
+        $this->patchJson("/api/postulaciones/{$postulacionLucia}/estado", [
+            'estado' => 'cerrado',
+        ])->assertForbidden();
+
+        // Favio no puede adjuntar una carta de Lucia a su propia postulación
+        $this->postJson('/api/postulaciones', [
+            'id_oferta' => $oferta->id_oferta,
+            'id_carta' => $cartaLucia,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['id_carta']);
+    }
+
+    public function test_exportar_cv_estructurado_y_monitoreo_de_tareas(): void
+    {
+        $this->getJson('/api/perfil/exportar-cv')
+            ->assertOk()
+            ->assertJsonStructure([
+                'data' => [
+                    'generado_en',
+                    'candidato' => ['nombre_completo', 'nombre_usuario', 'email'],
+                    'habilidades',
+                    'experiencias',
+                    'formaciones',
+                    'proyectos',
+                    'enlaces',
+                ],
+            ]);
+
+        $this->getJson('/api/monitoreo/tareas')
+            ->assertOk()
+            ->assertJsonStructure(['data']);
     }
 }

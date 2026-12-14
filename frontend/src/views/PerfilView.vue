@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
+import { Download } from 'lucide-vue-next'
 import { usePerfilStore } from '@/stores/perfil'
-import { extractErrorMessage } from '@/services/api'
+import api, { extractErrorMessage } from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import AppLayout from '@/layouts/AppLayout.vue'
 import Card from '@/components/ui/Card.vue'
+import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 import DatosBasicosSection from '@/components/perfil/DatosBasicosSection.vue'
@@ -15,7 +17,27 @@ import HabilidadesSection from '@/components/perfil/HabilidadesSection.vue'
 import ProyectosSection from '@/components/perfil/ProyectosSection.vue'
 
 const perfilStore = usePerfilStore()
-const { showError } = useToast()
+const { showSuccess, showError } = useToast()
+const exportandoCv = ref(false)
+
+async function exportarCv(): Promise<void> {
+  exportandoCv.value = true
+  try {
+    const { data } = await api.get<{ data: Record<string, unknown> }>('/perfil/exportar-cv')
+    const blob = new Blob([JSON.stringify(data.data, null, 2)], { type: 'application/json;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'cv-estructurado-jobless.json'
+    link.click()
+    URL.revokeObjectURL(url)
+    showSuccess('CV estructurado exportado en formato JSON.')
+  } catch (error) {
+    showError(extractErrorMessage(error, 'No se pudo exportar el CV.'))
+  } finally {
+    exportandoCv.value = false
+  }
+}
 
 const secciones = [
   { id: 'datos-basicos', label: 'Datos básicos' },
@@ -51,12 +73,18 @@ onMounted(async () => {
           </p>
         </div>
 
-        <Badge
-          :variant="perfilStore.porcentajeCompletitud === 100 ? 'success' : 'navy'"
-          class="self-start sm:self-auto tabular-nums"
-        >
-          Completitud: {{ perfilStore.porcentajeCompletitud }}%
-        </Badge>
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <Badge
+            :variant="perfilStore.porcentajeCompletitud === 100 ? 'success' : 'navy'"
+            class="tabular-nums"
+          >
+            Completitud: {{ perfilStore.porcentajeCompletitud }}%
+          </Badge>
+          <Button variant="secondary" size="sm" :loading="exportandoCv" @click="exportarCv">
+            <Download class="w-3.5 h-3.5" aria-hidden="true" />
+            Exportar CV
+          </Button>
+        </div>
       </header>
 
       <nav class="flex flex-wrap gap-2" aria-label="Secciones del perfil">

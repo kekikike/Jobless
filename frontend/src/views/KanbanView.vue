@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { GripVertical, StickyNote, Trash2 } from 'lucide-vue-next'
+import { Clock, GripVertical, StickyNote, Trash2 } from 'lucide-vue-next'
 import type { EstadoPostulacion, Postulacion, TableroKanban } from '@/types/models'
 import {
   actualizarEstadoPostulacion,
@@ -15,6 +15,7 @@ import Button from '@/components/ui/Button.vue'
 import Modal from '@/components/ui/Modal.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal.vue'
 
 const { showSuccess, showError } = useToast()
 
@@ -41,6 +42,8 @@ const columnaHover = ref<EstadoPostulacion | null>(null)
 const postulacionEditando = ref<Postulacion | null>(null)
 const notasEditando = ref('')
 const guardandoNotas = ref(false)
+const postulacionAEliminar = ref<Postulacion | null>(null)
+const eliminando = ref(false)
 
 async function cargarTablero(): Promise<void> {
   cargando.value = true
@@ -104,13 +107,18 @@ async function guardarNotas(): Promise<void> {
   }
 }
 
-async function quitarPostulacion(item: Postulacion): Promise<void> {
+async function confirmarEliminacion(): Promise<void> {
+  if (!postulacionAEliminar.value) return
+  eliminando.value = true
   try {
-    await eliminarPostulacion(item.id_postulacion)
+    await eliminarPostulacion(postulacionAEliminar.value.id_postulacion)
     showSuccess('Postulación eliminada del tablero.')
+    postulacionAEliminar.value = null
     await cargarTablero()
   } catch (error) {
     showError(extractErrorMessage(error, 'No se pudo eliminar la postulación.'))
+  } finally {
+    eliminando.value = false
   }
 }
 
@@ -210,7 +218,7 @@ onMounted(cargarTablero)
                   type="button"
                   class="p-1 text-ink-500 hover:text-danger-text rounded cursor-pointer"
                   aria-label="Eliminar postulación"
-                  @click="quitarPostulacion(item)"
+                  @click="postulacionAEliminar = item"
                 >
                   <Trash2 class="w-3.5 h-3.5" />
                 </button>
@@ -232,11 +240,42 @@ onMounted(cargarTablero)
           placeholder="Ej. Entrevista técnica el jueves a las 10:00, repasar Laravel queues."
           :rows="4"
         />
+
+        <div
+          v-if="postulacionEditando?.historial?.length"
+          class="mt-4 pt-3 border-t border-border space-y-2"
+        >
+          <p class="text-xs font-semibold text-navy-900 flex items-center gap-1.5">
+            <Clock class="w-3.5 h-3.5" />
+            Historial de etapas
+          </p>
+          <ul class="space-y-1">
+            <li
+              v-for="h in postulacionEditando.historial"
+              :key="h.id_historial"
+              class="flex items-center justify-between text-xs text-ink-600 bg-surface-muted/60 px-2.5 py-1.5 rounded"
+            >
+              <span class="font-medium capitalize">{{ h.etapa?.replace('_', ' ') }}</span>
+              <span class="text-[11px] text-ink-500 tabular-nums">
+                {{ h.fecha_cambio ? new Date(h.fecha_cambio).toLocaleString('es-BO') : '' }}
+              </span>
+            </li>
+          </ul>
+        </div>
         <template #footer>
           <Button variant="secondary" size="sm" @click="postulacionEditando = null">Cancelar</Button>
           <Button size="sm" :loading="guardandoNotas" @click="guardarNotas">Guardar notas</Button>
         </template>
       </Modal>
+
+      <ConfirmDeleteModal
+        :open="Boolean(postulacionAEliminar)"
+        title="Eliminar postulación"
+        :description="`¿Deseas retirar '${postulacionAEliminar?.oferta?.titulo ?? ''}' de tu tablero Kanban?`"
+        :loading="eliminando"
+        @close="postulacionAEliminar = null"
+        @confirm="confirmarEliminacion"
+      />
     </div>
   </AppLayout>
 </template>

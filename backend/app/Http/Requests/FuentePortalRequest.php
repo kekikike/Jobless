@@ -27,10 +27,13 @@ class FuentePortalRequest extends FormRequest
     {
         $fuenteId = $this->route('fuente')?->id_fuente;
 
+        $isUpdate = $this->isMethod('PUT') || $this->isMethod('PATCH');
+        $req = $isUpdate ? 'sometimes' : 'required';
+
         return [
-            'nombre' => ['required', 'string', 'max:80'],
+            'nombre' => [$req, 'string', 'max:80'],
             'url_base' => [
-                'required',
+                $req,
                 'url',
                 'max:255',
                 Rule::unique('fuentes_portales', 'url_base')->ignore($fuenteId, 'id_fuente'),

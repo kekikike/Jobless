@@ -7,6 +7,7 @@ use App\Http\Requests\IngestaUrlRequest;
 use App\Http\Resources\OfertaLaboralResource;
 use App\Http\Resources\RegistroErrorResource;
 use App\Models\RegistroError;
+use App\Models\TareaIngesta;
 use App\Repositories\Contracts\FuentePortalRepositoryInterface;
 use App\Repositories\Contracts\RegistroErrorRepositoryInterface;
 use App\Services\IngestaService;
@@ -66,6 +67,26 @@ class IngestaController extends Controller
         return response()->json([
             'data' => RegistroErrorResource::collection($this->errorRepository->listarRecientes()),
         ]);
+    }
+
+    public function tareas(): JsonResponse
+    {
+        $tareas = TareaIngesta::with('fuente')
+            ->orderByDesc('fecha_inicio')
+            ->limit(25)
+            ->get()
+            ->map(fn (TareaIngesta $t) => [
+                'id_tarea' => $t->id_tarea,
+                'id_fuente' => $t->id_fuente,
+                'fuente' => $t->fuente?->nombre ?? 'URL directa',
+                'estado' => $t->estado,
+                'ofertas_extraidas' => $t->ofertas_extraidas,
+                'ofertas_nuevas' => $t->ofertas_nuevas,
+                'fecha_inicio' => $t->fecha_inicio?->toIso8601String(),
+                'fecha_fin' => $t->fecha_fin?->toIso8601String(),
+            ]);
+
+        return response()->json(['data' => $tareas]);
     }
 
     public function resolverError(RegistroError $error): JsonResponse
