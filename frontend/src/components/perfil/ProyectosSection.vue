@@ -18,6 +18,7 @@ import Textarea from '@/components/ui/Textarea.vue'
 import Modal from '@/components/ui/Modal.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal.vue'
+import Skeleton from '@/components/ui/Skeleton.vue'
 
 const { showSuccess, showError } = useToast()
 
@@ -118,6 +119,7 @@ onMounted(cargar)
 
 <template>
   <Card
+    eyebrow="Portafolio"
     title="Portafolio de proyectos"
     description="Registra tus proyectos destacados para que la IA los recomiende según cada vacante (RF-04)."
   >
@@ -128,47 +130,65 @@ onMounted(cargar)
       </Button>
     </template>
 
-    <div v-if="cargando" class="text-sm text-ink-500 py-4">Cargando proyectos...</div>
+    <div v-if="cargando" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div
+        v-for="i in 2"
+        :key="i"
+        class="p-4 rounded-[var(--radius-md)] border border-border bg-surface-muted/30"
+      >
+        <Skeleton :lines="3" />
+      </div>
+    </div>
 
     <EmptyState
       v-else-if="proyectos.length === 0"
       title="Aún no registraste proyectos"
       description="Agrega proyectos personales o académicos con sus tecnologías para mejorar las sugerencias de la IA."
+      :icon="FolderGit2"
     >
-      <Button size="sm" @click="abrirNuevo">
-        <Plus class="w-3.5 h-3.5" aria-hidden="true" />
-        Agregar primer proyecto
-      </Button>
+      <template #action>
+        <Button size="sm" variant="secondary" @click="abrirNuevo">
+          <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+          Agregar primer proyecto
+        </Button>
+      </template>
     </EmptyState>
 
     <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <article
         v-for="proyecto in proyectos"
         :key="proyecto.id_proyecto"
-        class="p-4 rounded-[var(--radius-md)] border border-border bg-surface-muted/40 flex flex-col justify-between gap-3"
+        class="p-4 rounded-[var(--radius-md)] border border-border bg-surface-muted/30 hover:bg-surface hover:border-navy-200 transition-colors flex flex-col justify-between gap-3"
       >
         <div class="space-y-2">
           <div class="flex items-start justify-between gap-2">
-            <h4 class="font-semibold text-ink-900 text-sm flex items-center gap-2">
-              <FolderGit2 class="w-4 h-4 text-navy-800 shrink-0" aria-hidden="true" />
-              {{ proyecto.titulo }}
+            <h4 class="font-semibold text-navy-950 text-sm flex items-start gap-2">
+              <span
+                class="inline-flex items-center justify-center w-8 h-8 rounded-[var(--radius-sm)] bg-navy-100 text-navy-800 shrink-0"
+                aria-hidden="true"
+              >
+                <FolderGit2 class="w-4 h-4" />
+              </span>
+              <span class="pt-1.5">{{ proyecto.titulo }}</span>
             </h4>
-            <div class="flex items-center gap-1 shrink-0">
+            <div class="flex items-center gap-0.5 shrink-0">
               <button
                 type="button"
-                class="p-1 text-ink-500 hover:text-navy-900 rounded cursor-pointer"
+                class="p-1.5 text-ink-500 hover:text-navy-900 hover:bg-surface-muted rounded-[var(--radius-sm)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500"
                 aria-label="Editar proyecto"
+                title="Editar proyecto"
                 @click="abrirEditar(proyecto)"
               >
-                <Pencil class="w-3.5 h-3.5" />
+                <Pencil class="w-3.5 h-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
-                class="p-1 text-ink-500 hover:text-danger-text rounded cursor-pointer"
+                class="p-1.5 text-ink-500 hover:text-danger-text hover:bg-danger-bg rounded-[var(--radius-sm)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-text/40"
                 aria-label="Eliminar proyecto"
+                title="Eliminar proyecto"
                 @click="proyectoAEliminar = proyecto"
               >
-                <Trash2 class="w-3.5 h-3.5" />
+                <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -188,20 +208,20 @@ onMounted(cargar)
             :href="proyecto.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 text-navy-800 hover:underline font-medium"
+            class="inline-flex items-center gap-1 text-navy-800 hover:text-navy-950 hover:underline underline-offset-4 font-semibold"
           >
             Demo
-            <ExternalLink class="w-3 h-3" />
+            <ExternalLink class="w-3 h-3" aria-hidden="true" />
           </a>
           <a
             v-if="proyecto.repositorio_url"
             :href="proyecto.repositorio_url"
             target="_blank"
             rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 text-ink-700 hover:underline"
+            class="inline-flex items-center gap-1 text-ink-600 hover:text-navy-900 hover:underline underline-offset-4"
           >
             Repositorio
-            <ExternalLink class="w-3 h-3" />
+            <ExternalLink class="w-3 h-3" aria-hidden="true" />
           </a>
         </div>
       </article>

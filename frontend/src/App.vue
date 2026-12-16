@@ -4,9 +4,9 @@ import Toast from '@/components/ui/Toast.vue'
 </script>
 
 <template>
-  <RouterView v-slot="{ Component }">
+  <RouterView v-slot="{ Component, route }">
     <Transition name="route-fade" mode="out-in">
-      <component :is="Component" />
+      <component :is="Component" :key="route.matched[0]?.path ?? route.path" />
     </Transition>
   </RouterView>
   <Toast />

@@ -10,10 +10,10 @@ export async function generarCartaIA(
   idOferta: number,
   tono: 'profesional' | 'cercano' | 'directo' = 'profesional',
 ): Promise<{ message: string; data: CartaPresentacion }> {
-  const { data } = await api.post<{ message: string; data: CartaPresentacion }>(
-    '/cartas/generar',
-    { id_oferta: idOferta, tono },
-  )
+  const { data } = await api.post<{ message: string; data: CartaPresentacion }>('/cartas/generar', {
+    id_oferta: idOferta,
+    tono,
+  })
   return data
 }
 

@@ -1,44 +1,57 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import AppLayout from '@/layouts/AppLayout.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.hash) return { el: to.hash, behavior: 'smooth' }
+    return { top: 0, behavior: 'instant' }
+  },
   routes: [
     {
       path: '/',
-      name: 'inicio',
-      component: () => import('@/views/InicioView.vue'),
-      meta: { requiresAuth: true, title: 'Dashboard' },
-    },
-    {
-      path: '/ofertas',
-      name: 'ofertas',
-      component: () => import('@/views/OfertasView.vue'),
-      meta: { requiresAuth: true, title: 'Ofertas Laborales' },
-    },
-    {
-      path: '/kanban',
-      name: 'kanban',
-      component: () => import('@/views/KanbanView.vue'),
-      meta: { requiresAuth: true, title: 'Tablero Kanban' },
-    },
-    {
-      path: '/cartas',
-      name: 'cartas',
-      component: () => import('@/views/CartasView.vue'),
-      meta: { requiresAuth: true, title: 'Cartas de Presentación' },
-    },
-    {
-      path: '/fuentes',
-      name: 'fuentes',
-      component: () => import('@/views/FuentesView.vue'),
-      meta: { requiresAuth: true, title: 'Fuentes e Ingesta' },
-    },
-    {
-      path: '/perfil',
-      name: 'perfil',
-      component: () => import('@/views/PerfilView.vue'),
-      meta: { requiresAuth: true, title: 'Mi Perfil Profesional' },
+      component: AppLayout,
+      meta: { requiresAuth: true },
+      children: [
+        {
+          path: '',
+          name: 'inicio',
+          component: () => import('@/views/InicioView.vue'),
+          meta: { title: 'Dashboard' },
+        },
+        {
+          path: 'ofertas',
+          name: 'ofertas',
+          component: () => import('@/views/OfertasView.vue'),
+          meta: { title: 'Ofertas Laborales' },
+        },
+        {
+          path: 'kanban',
+          name: 'kanban',
+          component: () => import('@/views/KanbanView.vue'),
+          meta: { title: 'Tablero Kanban' },
+        },
+        {
+          path: 'cartas',
+          name: 'cartas',
+          component: () => import('@/views/CartasView.vue'),
+          meta: { title: 'Cartas de Presentación' },
+        },
+        {
+          path: 'fuentes',
+          name: 'fuentes',
+          component: () => import('@/views/FuentesView.vue'),
+          meta: { title: 'Fuentes e Ingesta' },
+        },
+        {
+          path: 'perfil',
+          name: 'perfil',
+          component: () => import('@/views/PerfilView.vue'),
+          meta: { title: 'Mi Perfil Profesional' },
+        },
+      ],
     },
     {
       path: '/login',

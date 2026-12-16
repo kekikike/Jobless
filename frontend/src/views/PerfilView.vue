@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { Download } from 'lucide-vue-next'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { CheckCircle2, Circle, Download } from 'lucide-vue-next'
 import { usePerfilStore } from '@/stores/perfil'
 import api, { extractErrorMessage } from '@/services/api'
 import { useToast } from '@/composables/useToast'
-import AppLayout from '@/layouts/AppLayout.vue'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
-import Badge from '@/components/ui/Badge.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import ProgressRing from '@/components/ui/ProgressRing.vue'
+import AnimatedNumber from '@/components/ui/AnimatedNumber.vue'
 import DatosBasicosSection from '@/components/perfil/DatosBasicosSection.vue'
 import EnlacesSection from '@/components/perfil/EnlacesSection.vue'
 import FormacionesSection from '@/components/perfil/FormacionesSection.vue'
@@ -20,11 +21,28 @@ const perfilStore = usePerfilStore()
 const { showSuccess, showError } = useToast()
 const exportandoCv = ref(false)
 
+const secciones = [
+  { id: 'datos-basicos', label: 'Datos básicos' },
+  { id: 'enlaces', label: 'Enlaces' },
+  { id: 'formacion', label: 'Formación' },
+  { id: 'experiencia', label: 'Experiencia' },
+  { id: 'habilidades', label: 'Habilidades' },
+  { id: 'portafolio', label: 'Portafolio' },
+]
+
+const seccionActiva = ref('datos-basicos')
+
+const criterios = computed(() => perfilStore.criteriosCompletitud)
+const criteriosCompletos = computed(() => criterios.value.filter((c) => c.completo).length)
+const perfilCompleto = computed(() => perfilStore.porcentajeCompletitud === 100)
+
 async function exportarCv(): Promise<void> {
   exportandoCv.value = true
   try {
     const { data } = await api.get<{ data: Record<string, unknown> }>('/perfil/exportar-cv')
-    const blob = new Blob([JSON.stringify(data.data, null, 2)], { type: 'application/json;charset=utf-8' })
+    const blob = new Blob([JSON.stringify(data.data, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
@@ -39,91 +57,147 @@ async function exportarCv(): Promise<void> {
   }
 }
 
-const secciones = [
-  { id: 'datos-basicos', label: 'Datos básicos' },
-  { id: 'enlaces', label: 'Enlaces' },
-  { id: 'formacion', label: 'Formación' },
-  { id: 'experiencia', label: 'Experiencia' },
-  { id: 'habilidades', label: 'Habilidades' },
-  { id: 'portafolio', label: 'Portafolio' },
-]
+function actualizarSeccionActiva(): void {
+  let actual = secciones[0]?.id ?? ''
+  for (const seccion of secciones) {
+    const elemento = document.getElementById(seccion.id)
+    if (elemento && elemento.getBoundingClientRect().top <= 180) {
+      actual = seccion.id
+    }
+  }
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+    actual = secciones[secciones.length - 1]?.id ?? actual
+  }
+  seccionActiva.value = actual
+}
 
 onMounted(async () => {
+  window.addEventListener('scroll', actualizarSeccionActiva, { passive: true })
   try {
-    await Promise.all([
-      perfilStore.cargarPerfil(),
-      perfilStore.cargarCatalogoHabilidades(),
-    ])
+    await Promise.all([perfilStore.cargarPerfil(), perfilStore.cargarCatalogoHabilidades()])
   } catch (error) {
     showError(extractErrorMessage(error, 'No se pudo cargar tu perfil profesional.'))
+  } finally {
+    await nextTick()
+    actualizarSeccionActiva()
   }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', actualizarSeccionActiva)
 })
 </script>
 
 <template>
-  <AppLayout>
-    <div class="space-y-6">
-      <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-border">
-        <div class="space-y-1">
-          <h1 class="text-2xl font-semibold text-navy-900 tracking-[-0.02em]">
-            Mi perfil profesional
-          </h1>
-          <p class="text-sm text-ink-500">
-            Administra tus datos, enlaces, estudios, trayectoria laboral y stack técnico.
+  <div class="space-y-6">
+    <PageHeader
+      eyebrow="Hoja de vida"
+      title="Mi perfil profesional"
+      description="Administra tus datos, enlaces, estudios, trayectoria laboral y stack técnico."
+    >
+      <Button variant="secondary" size="sm" :loading="exportandoCv" @click="exportarCv">
+        <Download class="w-3.5 h-3.5" aria-hidden="true" />
+        Exportar CV
+      </Button>
+    </PageHeader>
+
+    <section
+      class="section-reveal flex flex-col sm:flex-row sm:items-center gap-5 p-5 rounded-[var(--radius-lg)] bg-surface border border-border shadow-[var(--shadow-card)]"
+    >
+      <ProgressRing
+        :value="perfilStore.porcentajeCompletitud"
+        :size="84"
+        :stroke="8"
+        :tone="perfilCompleto ? 'success' : 'navy'"
+        label="Completitud del perfil"
+      >
+        <AnimatedNumber
+          :value="perfilStore.porcentajeCompletitud"
+          suffix="%"
+          class="font-display text-lg font-extrabold text-navy-950"
+        />
+      </ProgressRing>
+      <div class="flex-1 min-w-0 space-y-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <p class="font-display text-base font-bold text-navy-950 leading-snug">
+            {{ perfilCompleto ? '¡Perfil completo!' : 'Completa tu perfil profesional' }}
           </p>
-        </div>
-
-        <div class="flex items-center gap-2 self-start sm:self-auto">
-          <Badge
-            :variant="perfilStore.porcentajeCompletitud === 100 ? 'success' : 'navy'"
-            class="tabular-nums"
+          <span
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full border border-border bg-surface-muted text-[11px] font-semibold text-ink-600 tabular-nums"
           >
-            Completitud: {{ perfilStore.porcentajeCompletitud }}%
-          </Badge>
-          <Button variant="secondary" size="sm" :loading="exportandoCv" @click="exportarCv">
-            <Download class="w-3.5 h-3.5" aria-hidden="true" />
-            Exportar CV
-          </Button>
+            {{ criteriosCompletos }} de {{ criterios.length }} criterios
+          </span>
         </div>
-      </header>
+        <p class="text-xs text-ink-500 leading-relaxed">
+          Un perfil completo mejora la precisión del análisis de afinidad con IA y las sugerencias
+          de proyectos.
+        </p>
+        <div class="flex flex-wrap gap-1.5">
+          <span
+            v-for="criterio in criterios"
+            :key="criterio.clave"
+            :class="[
+              'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-medium',
+              criterio.completo
+                ? 'bg-success-bg text-success-text border-success-border'
+                : 'bg-surface-muted text-ink-500 border-border',
+            ]"
+          >
+            <CheckCircle2 v-if="criterio.completo" class="w-3 h-3 shrink-0" aria-hidden="true" />
+            <Circle v-else class="w-3 h-3 shrink-0" aria-hidden="true" />
+            {{ criterio.etiqueta }}
+          </span>
+        </div>
+      </div>
+    </section>
 
-      <nav class="flex flex-wrap gap-2" aria-label="Secciones del perfil">
+    <nav
+      class="sticky top-16 z-20 -mx-4 sm:-mx-6 lg:mx-0 px-4 sm:px-6 lg:px-0 py-3 bg-canvas/90 backdrop-blur-md border-b border-border/70"
+      aria-label="Secciones del perfil"
+    >
+      <div class="flex flex-wrap gap-2">
         <a
           v-for="sec in secciones"
           :key="sec.id"
           :href="`#${sec.id}`"
-          class="px-3 py-1.5 text-xs font-medium text-ink-700 bg-surface border border-border rounded-[var(--radius-md)] hover:border-navy-700 hover:text-navy-900 transition-colors duration-[var(--duration-fast)]"
+          :aria-current="seccionActiva === sec.id ? 'true' : undefined"
+          :class="[
+            'px-3.5 py-1.5 rounded-full border text-xs font-semibold transition-all duration-200 ease-[var(--ease-standard)]',
+            seccionActiva === sec.id
+              ? 'bg-navy-900 border-navy-900 text-white shadow-[var(--shadow-subtle)]'
+              : 'bg-surface border-border text-ink-600 hover:border-navy-300 hover:text-navy-900',
+          ]"
         >
           {{ sec.label }}
         </a>
-      </nav>
-
-      <div v-if="perfilStore.loading && !perfilStore.perfil" class="space-y-6">
-        <Card v-for="i in 3" :key="i">
-          <Skeleton :lines="4" />
-        </Card>
       </div>
+    </nav>
 
-      <div v-else class="space-y-6">
-        <div id="datos-basicos" class="scroll-mt-20 section-reveal">
-          <DatosBasicosSection />
-        </div>
-        <div id="enlaces" class="scroll-mt-20 section-reveal" style="animation-delay: 40ms">
-          <EnlacesSection />
-        </div>
-        <div id="formacion" class="scroll-mt-20 section-reveal" style="animation-delay: 80ms">
-          <FormacionesSection />
-        </div>
-        <div id="experiencia" class="scroll-mt-20 section-reveal" style="animation-delay: 120ms">
-          <ExperienciasSection />
-        </div>
-        <div id="habilidades" class="scroll-mt-20 section-reveal" style="animation-delay: 160ms">
-          <HabilidadesSection />
-        </div>
-        <div id="portafolio" class="scroll-mt-20 section-reveal" style="animation-delay: 200ms">
-          <ProyectosSection />
-        </div>
+    <div v-if="perfilStore.loading && !perfilStore.perfil" class="space-y-6">
+      <Card v-for="i in 3" :key="i">
+        <Skeleton :lines="4" />
+      </Card>
+    </div>
+
+    <div v-else class="space-y-6">
+      <div id="datos-basicos" class="scroll-mt-36 section-reveal">
+        <DatosBasicosSection />
+      </div>
+      <div id="enlaces" class="scroll-mt-36 section-reveal" style="animation-delay: 40ms">
+        <EnlacesSection />
+      </div>
+      <div id="formacion" class="scroll-mt-36 section-reveal" style="animation-delay: 80ms">
+        <FormacionesSection />
+      </div>
+      <div id="experiencia" class="scroll-mt-36 section-reveal" style="animation-delay: 120ms">
+        <ExperienciasSection />
+      </div>
+      <div id="habilidades" class="scroll-mt-36 section-reveal" style="animation-delay: 160ms">
+        <HabilidadesSection />
+      </div>
+      <div id="portafolio" class="scroll-mt-36 section-reveal" style="animation-delay: 200ms">
+        <ProyectosSection />
       </div>
     </div>
-  </AppLayout>
+  </div>
 </template>

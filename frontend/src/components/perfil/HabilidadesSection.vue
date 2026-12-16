@@ -184,33 +184,27 @@ onMounted(() => {
 
 <template>
   <Card
+    eyebrow="Stack técnico"
     title="Habilidades técnicas"
     description="Selecciona tecnologías del catálogo indicando tu nivel y años de experiencia."
   >
     <div class="space-y-6">
       <form
-        class="p-4 bg-surface-muted/50 border border-border rounded-[var(--radius-md)] space-y-4"
+        class="p-4 sm:p-5 bg-surface-muted/50 border border-border rounded-[var(--radius-md)] space-y-4"
         @submit.prevent="handleAgregar"
       >
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
           <div class="md:col-span-4">
-            <label for="buscar-habilidad" class="block text-sm font-medium text-ink-900 mb-1.5">
-              Filtrar catálogo
-            </label>
-            <div class="relative">
-              <Search
-                class="w-4 h-4 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                id="buscar-habilidad"
-                v-model="busqueda"
-                type="search"
-                placeholder="Buscar ej. Laravel, Vue, Docker..."
-                class="block w-full h-10 pl-9 pr-3 text-sm text-ink-900 bg-surface rounded-[var(--radius-md)] border border-border-strong hover:border-ink-400 focus:border-navy-800 placeholder:text-ink-400"
-                @input="handleBuscar"
-              />
-            </div>
+            <Input
+              v-model="busqueda"
+              label="Filtrar catálogo"
+              placeholder="Buscar ej. Laravel, Vue, Docker..."
+              @input="handleBuscar"
+            >
+              <template #prefix>
+                <Search class="w-4 h-4" />
+              </template>
+            </Input>
           </div>
 
           <div class="md:col-span-4">
@@ -230,11 +224,7 @@ onMounted(() => {
           </div>
 
           <div class="md:col-span-2">
-            <Select
-              v-model="nuevaHabilidad.nivel"
-              label="Nivel"
-              :options="opcionesNivel"
-            />
+            <Select v-model="nuevaHabilidad.nivel" label="Nivel" :options="opcionesNivel" />
           </div>
 
           <div class="md:col-span-2">
@@ -250,7 +240,12 @@ onMounted(() => {
         </div>
 
         <div class="flex justify-end">
-          <Button type="submit" size="sm" :loading="sincronizando" :disabled="!nuevaHabilidad.id_habilidad">
+          <Button
+            type="submit"
+            size="sm"
+            :loading="sincronizando"
+            :disabled="!nuevaHabilidad.id_habilidad"
+          >
             <Plus class="w-4 h-4" aria-hidden="true" />
             Agregar al perfil
           </Button>
@@ -264,14 +259,20 @@ onMounted(() => {
         :icon="Code2"
       />
 
-      <ul v-else class="divide-y divide-border border border-border rounded-[var(--radius-md)]">
+      <ul v-else class="space-y-2.5">
         <li
           v-for="hab in perfilStore.habilidades"
           :key="hab.id_habilidad"
-          class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-surface first:rounded-t-[var(--radius-md)] last:rounded-b-[var(--radius-md)]"
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-3.5 py-3 rounded-[var(--radius-md)] border border-border bg-surface-muted/30 hover:bg-surface hover:border-navy-200 transition-colors"
         >
           <div class="flex flex-wrap items-center gap-2.5">
-            <span class="text-sm font-semibold text-ink-900">{{ hab.nombre }}</span>
+            <span
+              class="inline-flex items-center justify-center w-8 h-8 rounded-[var(--radius-sm)] bg-navy-100 text-navy-800 shrink-0"
+              aria-hidden="true"
+            >
+              <Code2 class="w-4 h-4" />
+            </span>
+            <span class="text-sm font-semibold text-navy-950">{{ hab.nombre }}</span>
             <Badge variant="neutral">{{ etiquetasTipo[hab.tipo] }}</Badge>
             <Badge variant="navy">{{ etiquetasNivel[hab.nivel ?? 'basico'] }}</Badge>
           </div>
@@ -284,7 +285,7 @@ onMounted(() => {
               :id="`nivel-${hab.id_habilidad}`"
               :value="hab.nivel ?? 'basico'"
               :disabled="sincronizando"
-              class="h-8 px-2.5 text-xs text-ink-900 bg-surface border border-border-strong rounded-[var(--radius-sm)]"
+              class="select-inline"
               @change="
                 handleActualizarHabilidad(
                   hab.id_habilidad,
@@ -298,7 +299,7 @@ onMounted(() => {
               </option>
             </select>
 
-            <div class="flex items-center gap-1">
+            <div class="flex items-center gap-1.5">
               <label class="sr-only" :for="`anios-${hab.id_habilidad}`">
                 Años de experiencia en {{ hab.nombre }}
               </label>
@@ -310,7 +311,7 @@ onMounted(() => {
                 max="99.9"
                 :value="hab.anios_experiencia ?? 0"
                 :disabled="sincronizando"
-                class="w-16 h-8 px-2 text-xs text-ink-900 bg-surface border border-border-strong rounded-[var(--radius-sm)] tabular-nums"
+                class="input-inline w-20 text-center"
                 @change="
                   handleActualizarHabilidad(
                     hab.id_habilidad,

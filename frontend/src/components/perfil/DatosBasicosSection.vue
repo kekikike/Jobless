@@ -56,6 +56,7 @@ async function handleSubmit(): Promise<void> {
 
 <template>
   <Card
+    eyebrow="Identidad"
     title="Datos básicos"
     description="Información principal que resume tu perfil técnico frente a vacantes."
   >

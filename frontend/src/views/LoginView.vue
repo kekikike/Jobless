@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { User } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import { extractErrorMessage } from '@/services/api'
 import { useFormErrors } from '@/composables/useFormErrors'
@@ -46,9 +47,15 @@ async function handleSubmit(): Promise<void> {
 <template>
   <AuthLayout>
     <div class="space-y-6">
-      <div class="space-y-1">
-        <h2 class="text-lg font-semibold text-ink-900">Iniciar sesión</h2>
-        <p class="text-sm text-ink-500">
+      <div class="space-y-2">
+        <p class="eyebrow flex items-center gap-2 text-navy-500">
+          <span class="w-1.5 h-1.5 rounded-full bg-acid-400" aria-hidden="true" />
+          Acceso
+        </p>
+        <h2 class="font-display text-[1.65rem] font-extrabold text-navy-950 leading-tight">
+          Iniciar sesión
+        </h2>
+        <p class="text-sm text-ink-500 leading-relaxed">
           Ingresa con tu nombre de usuario y contraseña para gestionar tu perfil.
         </p>
       </div>
@@ -64,7 +71,11 @@ async function handleSubmit(): Promise<void> {
           :error="getError('nombre_usuario')"
           required
           @input="clearField('nombre_usuario')"
-        />
+        >
+          <template #prefix>
+            <User class="w-4 h-4" />
+          </template>
+        </Input>
 
         <Input
           v-model="form.password"
@@ -78,15 +89,16 @@ async function handleSubmit(): Promise<void> {
         />
 
         <div class="pt-1">
-          <Button type="submit" block :loading="cargando">
-            Iniciar sesión
-          </Button>
+          <Button type="submit" variant="accent" block :loading="cargando"> Iniciar sesión </Button>
         </div>
       </form>
 
-      <p class="pt-2 text-center text-sm text-ink-500 border-t border-border">
+      <p class="pt-5 text-center text-sm text-ink-500 border-t border-border">
         ¿No tienes una cuenta?
-        <RouterLink to="/registro" class="font-medium text-navy-900 hover:underline">
+        <RouterLink
+          to="/registro"
+          class="font-semibold text-navy-800 hover:text-navy-950 underline decoration-acid-400 decoration-2 underline-offset-4 transition-colors"
+        >
           Crear cuenta
         </RouterLink>
       </p>

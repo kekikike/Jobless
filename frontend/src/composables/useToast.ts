@@ -6,6 +6,7 @@ export interface ToastItem {
   id: number
   message: string
   variant: ToastVariant
+  duration: number
 }
 
 const toasts = ref<ToastItem[]>([])
@@ -14,7 +15,7 @@ let nextId = 1
 export function useToast() {
   function push(message: string, variant: ToastVariant = 'info', duration = 4200): void {
     const id = nextId++
-    toasts.value.push({ id, message, variant })
+    toasts.value.push({ id, message, variant, duration })
     window.setTimeout(() => {
       remove(id)
     }, duration)

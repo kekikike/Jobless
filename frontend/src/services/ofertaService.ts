@@ -40,9 +40,8 @@ export async function extraerSkillsOferta(
   idOferta: number,
   usarIA = false,
 ): Promise<OfertaLaboral> {
-  const { data } = await api.post<{ data: OfertaLaboral }>(
-    `/ofertas/${idOferta}/extraer-skills`,
-    { usar_ia: usarIA },
-  )
+  const { data } = await api.post<{ data: OfertaLaboral }>(`/ofertas/${idOferta}/extraer-skills`, {
+    usar_ia: usarIA,
+  })
   return data.data
 }

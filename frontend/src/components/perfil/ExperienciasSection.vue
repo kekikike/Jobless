@@ -14,6 +14,7 @@ import Modal from '@/components/ui/Modal.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Badge from '@/components/ui/Badge.vue'
 import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal.vue'
+import CheckboxField from '@/components/ui/CheckboxField.vue'
 
 const perfilStore = usePerfilStore()
 const { getError, setFromError, clearField, clearAll } = useFormErrors()
@@ -65,6 +66,11 @@ function toggleTrabajoActual(): void {
     form.fecha_fin = ''
     clearField('fecha_fin')
   }
+}
+
+function handleTrabajoActual(valor: boolean): void {
+  trabajoActual.value = valor
+  toggleTrabajoActual()
 }
 
 function solicitarEliminar(item: Experiencia): void {
@@ -119,6 +125,7 @@ async function confirmarEliminar(): Promise<void> {
 
 <template>
   <Card
+    eyebrow="Trayectoria"
     title="Experiencia laboral"
     description="Puestos previos, pasantías y responsabilidades técnicas desempeñadas."
   >
@@ -143,24 +150,32 @@ async function confirmarEliminar(): Promise<void> {
       </template>
     </EmptyState>
 
-    <ul v-else class="space-y-3">
+    <ul v-else class="space-y-2.5">
       <li
         v-for="item in perfilStore.experiencias"
         :key="item.id_experiencia"
-        class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 p-4 border border-border rounded-[var(--radius-md)] bg-surface"
+        class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 p-4 border border-border rounded-[var(--radius-md)] bg-surface-muted/30 hover:bg-surface hover:border-navy-200 transition-colors"
       >
-        <div class="space-y-1.5 max-w-2xl">
-          <div class="flex flex-wrap items-center gap-2">
-            <h3 class="text-sm font-semibold text-ink-900">{{ item.cargo }}</h3>
-            <Badge v-if="!item.fecha_fin" variant="success">Actual</Badge>
+        <div class="flex items-start gap-3.5 min-w-0 max-w-2xl">
+          <span
+            class="inline-flex items-center justify-center w-9 h-9 rounded-[var(--radius-md)] bg-navy-100 text-navy-800 shrink-0"
+            aria-hidden="true"
+          >
+            <Briefcase class="w-4 h-4" />
+          </span>
+          <div class="space-y-1.5 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-sm font-semibold text-navy-950">{{ item.cargo }}</h3>
+              <Badge v-if="!item.fecha_fin" variant="success" dot pulse>Actual</Badge>
+            </div>
+            <p class="text-sm text-ink-700 font-medium">{{ item.empresa }}</p>
+            <p class="text-xs text-ink-500 tabular-nums">
+              {{ item.fecha_inicio }} — {{ item.fecha_fin ?? 'Presente' }}
+            </p>
+            <p v-if="item.descripcion" class="text-sm text-ink-700 leading-relaxed pt-1">
+              {{ item.descripcion }}
+            </p>
           </div>
-          <p class="text-sm text-ink-700 font-medium">{{ item.empresa }}</p>
-          <p class="text-xs text-ink-500 tabular-nums">
-            {{ item.fecha_inicio }} — {{ item.fecha_fin ?? 'Presente' }}
-          </p>
-          <p v-if="item.descripcion" class="text-sm text-ink-700 leading-relaxed pt-1">
-            {{ item.descripcion }}
-          </p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <Button
@@ -228,15 +243,11 @@ async function confirmarEliminar(): Promise<void> {
             @input="clearField('fecha_fin')"
           />
         </div>
-        <label class="inline-flex items-center gap-2 text-sm text-ink-700 cursor-pointer select-none">
-          <input
-            v-model="trabajoActual"
-            type="checkbox"
-            class="w-4 h-4 rounded-[var(--radius-sm)] border-border-strong text-navy-900"
-            @change="toggleTrabajoActual"
-          />
-          Trabajo aquí actualmente
-        </label>
+        <CheckboxField
+          :model-value="trabajoActual"
+          label="Trabajo aquí actualmente"
+          @update:model-value="handleTrabajoActual"
+        />
         <Textarea
           v-model="form.descripcion"
           label="Descripción de responsabilidades (opcional)"

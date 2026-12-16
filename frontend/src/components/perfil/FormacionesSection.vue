@@ -13,6 +13,7 @@ import Modal from '@/components/ui/Modal.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Badge from '@/components/ui/Badge.vue'
 import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal.vue'
+import CheckboxField from '@/components/ui/CheckboxField.vue'
 
 const perfilStore = usePerfilStore()
 const { getError, setFromError, clearField, clearAll } = useFormErrors()
@@ -61,6 +62,11 @@ function toggleEnCurso(): void {
     form.fecha_fin = ''
     clearField('fecha_fin')
   }
+}
+
+function handleEnCurso(valor: boolean): void {
+  enCurso.value = valor
+  toggleEnCurso()
 }
 
 function solicitarEliminar(item: Formacion): void {
@@ -114,6 +120,7 @@ async function confirmarEliminar(): Promise<void> {
 
 <template>
   <Card
+    eyebrow="Estudios"
     title="Formación académica"
     description="Estudios universitarios, técnicos y certificaciones relevantes."
   >
@@ -138,21 +145,29 @@ async function confirmarEliminar(): Promise<void> {
       </template>
     </EmptyState>
 
-    <ul v-else class="space-y-3">
+    <ul v-else class="space-y-2.5">
       <li
         v-for="item in perfilStore.formaciones"
         :key="item.id_formacion"
-        class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 p-4 border border-border rounded-[var(--radius-md)] bg-surface"
+        class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 p-4 border border-border rounded-[var(--radius-md)] bg-surface-muted/30 hover:bg-surface hover:border-navy-200 transition-colors"
       >
-        <div class="space-y-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <h3 class="text-sm font-semibold text-ink-900">{{ item.titulo }}</h3>
-            <Badge v-if="!item.fecha_fin" variant="navy">En curso</Badge>
+        <div class="flex items-start gap-3.5 min-w-0">
+          <span
+            class="inline-flex items-center justify-center w-9 h-9 rounded-[var(--radius-md)] bg-navy-100 text-navy-800 shrink-0"
+            aria-hidden="true"
+          >
+            <GraduationCap class="w-4 h-4" />
+          </span>
+          <div class="space-y-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-sm font-semibold text-navy-950">{{ item.titulo }}</h3>
+              <Badge v-if="!item.fecha_fin" variant="navy" dot pulse>En curso</Badge>
+            </div>
+            <p class="text-sm text-ink-700">{{ item.institucion }}</p>
+            <p class="text-xs text-ink-500 tabular-nums">
+              {{ item.fecha_inicio }} — {{ item.fecha_fin ?? 'Presente' }}
+            </p>
           </div>
-          <p class="text-sm text-ink-700">{{ item.institucion }}</p>
-          <p class="text-xs text-ink-500 tabular-nums">
-            {{ item.fecha_inicio }} — {{ item.fecha_fin ?? 'Presente' }}
-          </p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <Button
@@ -220,15 +235,11 @@ async function confirmarEliminar(): Promise<void> {
             @input="clearField('fecha_fin')"
           />
         </div>
-        <label class="inline-flex items-center gap-2 text-sm text-ink-700 cursor-pointer select-none">
-          <input
-            v-model="enCurso"
-            type="checkbox"
-            class="w-4 h-4 rounded-[var(--radius-sm)] border-border-strong text-navy-900"
-            @change="toggleEnCurso"
-          />
-          Actualmente en curso
-        </label>
+        <CheckboxField
+          :model-value="enCurso"
+          label="Actualmente en curso"
+          @update:model-value="handleEnCurso"
+        />
       </form>
       <template #footer>
         <Button variant="secondary" :disabled="guardando" @click="modalAbierto = false">

@@ -42,8 +42,7 @@ api.interceptors.response.use(
   (error: AxiosError) => {
     if (error.response?.status === 401) {
       const requestUrl = error.config?.url ?? ''
-      const esRutaPublicaAuth =
-        requestUrl.includes('/login') || requestUrl.includes('/registro')
+      const esRutaPublicaAuth = requestUrl.includes('/login') || requestUrl.includes('/registro')
 
       if (!esRutaPublicaAuth && onUnauthorizedCallback) {
         onUnauthorizedCallback()

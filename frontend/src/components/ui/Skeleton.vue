@@ -11,12 +11,12 @@ withDefaults(defineProps<Props>(), {
 </script>
 
 <template>
-  <div class="space-y-2.5 animate-pulse" aria-hidden="true">
+  <div class="space-y-2.5" aria-hidden="true">
     <div
       v-for="index in lines"
       :key="index"
       :class="[
-        'bg-surface-muted rounded-[var(--radius-sm)]',
+        'skeleton-shimmer rounded-[var(--radius-sm)]',
         heightClass,
         index === lines && lines > 1 ? 'w-2/3' : 'w-full',
       ]"

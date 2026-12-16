@@ -1,38 +1,34 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { toneBadge, type Tone } from '@/utils/tones'
 
 interface Props {
-  variant?: 'neutral' | 'navy' | 'success' | 'danger' | 'warning'
+  variant?: Tone
+  dot?: boolean
+  pulse?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   variant: 'neutral',
+  dot: false,
+  pulse: false,
 })
 
-const variantClasses = computed(() => {
-  switch (props.variant) {
-    case 'navy':
-      return 'bg-navy-50 text-navy-900 border-navy-100'
-    case 'success':
-      return 'bg-success-bg text-success-text border-success-border'
-    case 'danger':
-      return 'bg-danger-bg text-danger-text border-danger-border'
-    case 'warning':
-      return 'bg-warning-bg text-warning-text border-warning-border'
-    case 'neutral':
-    default:
-      return 'bg-surface-muted text-ink-700 border-border'
-  }
-})
+const variantClasses = computed(() => toneBadge[props.variant] ?? toneBadge.neutral)
 </script>
 
 <template>
   <span
     :class="[
-      'inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-[var(--radius-sm)] border',
+      'inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold leading-5 rounded-full border whitespace-nowrap',
       variantClasses,
     ]"
   >
+    <span
+      v-if="dot"
+      :class="['w-1.5 h-1.5 rounded-full bg-current shrink-0', pulse ? 'pulse-dot' : '']"
+      aria-hidden="true"
+    />
     <slot />
   </span>
 </template>

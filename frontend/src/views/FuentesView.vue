@@ -16,12 +16,18 @@ import {
 } from '@/services/fuenteService'
 import { extractErrorMessage } from '@/services/api'
 import { useToast } from '@/composables/useToast'
-import AppLayout from '@/layouts/AppLayout.vue'
+import { toneTile } from '@/utils/tones'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Input from '@/components/ui/Input.vue'
 import Modal from '@/components/ui/Modal.vue'
+import Skeleton from '@/components/ui/Skeleton.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
+import CheckboxField from '@/components/ui/CheckboxField.vue'
+import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal.vue'
 
 const { showSuccess, showError } = useToast()
 
@@ -33,6 +39,9 @@ const rastreandoUrl = ref(false)
 const ejecutandoLote = ref(false)
 const modalFuente = ref(false)
 const guardandoFuente = ref(false)
+
+const fuenteAEliminar = ref<FuentePortal | null>(null)
+const eliminandoFuente = ref(false)
 
 const urlDirecta = ref('')
 const usarIAEnUrl = ref(false)
@@ -122,13 +131,22 @@ async function handleToggleFuente(fuente: FuentePortal): Promise<void> {
   }
 }
 
-async function handleEliminarFuente(id: number): Promise<void> {
+function solicitarEliminarFuente(fuente: FuentePortal): void {
+  fuenteAEliminar.value = fuente
+}
+
+async function confirmarEliminarFuente(): Promise<void> {
+  if (!fuenteAEliminar.value) return
+  eliminandoFuente.value = true
   try {
-    await eliminarFuente(id)
+    await eliminarFuente(fuenteAEliminar.value.id_fuente)
     showSuccess('Fuente eliminada.')
+    fuenteAEliminar.value = null
     await cargarTodo()
   } catch (error) {
     showError(extractErrorMessage(error, 'No se pudo eliminar la fuente.'))
+  } finally {
+    eliminandoFuente.value = false
   }
 }
 
@@ -142,165 +160,237 @@ async function handleResolverError(id: number): Promise<void> {
   }
 }
 
+const estilosEstadoTarea: Record<string, 'success' | 'danger' | 'warning'> = {
+  completada: 'success',
+  fallida: 'danger',
+}
+
 onMounted(cargarTodo)
 </script>
 
 <template>
-  <AppLayout>
-    <div class="space-y-6">
-      <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-border">
-        <div class="space-y-1">
-          <h1 class="text-2xl font-semibold text-navy-900 tracking-[-0.02em]">
-            Fuentes, Firecrawl y Monitoreo
-          </h1>
-          <p class="text-sm text-ink-500">
-            Administra portales de empleo, rastrea vacantes en tiempo real con Firecrawl y supervisa errores (RF-05 a RF-10).
-          </p>
-        </div>
-        <div class="flex items-center gap-2">
-          <Button variant="secondary" size="sm" :loading="ejecutandoLote" @click="handleEjecutarFuentes()">
-            <RefreshCw class="w-3.5 h-3.5" />
-            Ejecutar fuentes activas
+  <div class="space-y-6">
+    <PageHeader
+      eyebrow="Ingesta y monitoreo"
+      title="Fuentes, Firecrawl y Monitoreo"
+      description="Administra portales de empleo, rastrea vacantes en tiempo real con Firecrawl y supervisa errores (RF-05 a RF-10)."
+    >
+      <Button
+        variant="secondary"
+        size="sm"
+        :loading="ejecutandoLote"
+        @click="handleEjecutarFuentes()"
+      >
+        <RefreshCw class="w-3.5 h-3.5" aria-hidden="true" />
+        Ejecutar fuentes activas
+      </Button>
+      <Button size="sm" @click="modalFuente = true">
+        <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+        Nueva fuente
+      </Button>
+    </PageHeader>
+
+    <Card
+      eyebrow="Firecrawl"
+      title="Extraer vacante desde URL (Firecrawl)"
+      description="Pega la URL de una oferta laboral para convertirla a JSON limpio, deduplicarla y detectar sus tecnologías."
+    >
+      <form class="space-y-4" @submit.prevent="handleRastrearUrl">
+        <div class="flex flex-col sm:flex-row gap-3.5 items-end">
+          <div class="flex-1 w-full">
+            <Input
+              v-model="urlDirecta"
+              label="URL de la vacante"
+              type="url"
+              placeholder="https://remoteok.com/remote-jobs/..."
+              required
+            >
+              <template #prefix>
+                <Globe class="w-4 h-4" />
+              </template>
+            </Input>
+          </div>
+          <Button type="submit" :loading="rastreandoUrl">
+            <Play class="w-4 h-4" aria-hidden="true" />
+            Rastrear con Firecrawl
           </Button>
-          <Button size="sm" @click="modalFuente = true">
-            <Plus class="w-3.5 h-3.5" />
+        </div>
+        <div class="p-3.5 rounded-[var(--radius-md)] bg-surface-muted/50 border border-border">
+          <CheckboxField
+            v-model="usarIAEnUrl"
+            label="Usar Gemini IA adicional para extracción de skills"
+            hint="Desmarcado = detección local sin gastar cuota."
+          />
+        </div>
+      </form>
+    </Card>
+
+    <Card
+      eyebrow="Catálogo"
+      title="Catálogo de fuentes configuradas"
+      description="Portales que el Scheduler de Laravel rastrea automáticamente cada día."
+    >
+      <template #actions>
+        <Badge variant="neutral" class="tabular-nums">
+          {{ fuentes.length }} {{ fuentes.length === 1 ? 'fuente' : 'fuentes' }}
+        </Badge>
+      </template>
+
+      <Skeleton v-if="cargando" :lines="3" />
+
+      <EmptyState
+        v-else-if="fuentes.length === 0"
+        title="Aún no hay fuentes configuradas"
+        description="Registra un portal de empleo para que el scheduler lo rastree automáticamente."
+        :icon="Globe"
+      >
+        <template #action>
+          <Button size="sm" variant="secondary" @click="modalFuente = true">
+            <Plus class="w-4 h-4" aria-hidden="true" />
             Nueva fuente
           </Button>
-        </div>
-      </header>
+        </template>
+      </EmptyState>
 
-      <Card
-        title="Extraer vacante desde URL (Firecrawl)"
-        description="Pega la URL de una oferta laboral para convertirla a JSON limpio, deduplicarla y detectar sus tecnologías."
-      >
-        <form class="space-y-3" @submit.prevent="handleRastrearUrl">
-          <div class="flex flex-col sm:flex-row gap-3 items-end">
-            <div class="flex-1 w-full">
-              <Input
-                v-model="urlDirecta"
-                label="URL de la vacante"
-                type="url"
-                placeholder="https://remoteok.com/remote-jobs/..."
-                required
-              />
-            </div>
-            <Button type="submit" :loading="rastreandoUrl">
-              <Play class="w-4 h-4" />
-              Rastrear con Firecrawl
-            </Button>
-          </div>
-          <label class="inline-flex items-center gap-2 text-xs text-ink-600 cursor-pointer">
-            <input v-model="usarIAEnUrl" type="checkbox" class="rounded border-border-strong" />
-            Usar Gemini IA adicional para extracción de skills (desmarcado = detección local sin gastar cuota)
-          </label>
-        </form>
-      </Card>
-
-      <Card
-        title="Catálogo de fuentes configuradas"
-        description="Portales que el Scheduler de Laravel rastrea automáticamente cada día."
-      >
-        <div v-if="cargando" class="text-sm text-ink-500 py-4">Cargando fuentes...</div>
-        <div v-else class="divide-y divide-border">
-          <div
-            v-for="fuente in fuentes"
-            :key="fuente.id_fuente"
-            class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          >
-            <div class="space-y-0.5 min-w-0">
-              <p class="text-sm font-semibold text-navy-900 flex items-center gap-2">
-                <Globe class="w-4 h-4 text-navy-800 shrink-0" />
-                {{ fuente.nombre }}
-                <Badge :variant="fuente.activa ? 'success' : 'neutral'">
+      <ul v-else class="space-y-2.5">
+        <li
+          v-for="fuente in fuentes"
+          :key="fuente.id_fuente"
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-[var(--radius-md)] border border-border bg-surface-muted/30 hover:bg-surface hover:border-navy-200 transition-colors"
+        >
+          <div class="flex items-start gap-3 min-w-0">
+            <span
+              :class="[
+                'inline-flex items-center justify-center w-10 h-10 rounded-[var(--radius-md)] shrink-0',
+                fuente.activa ? toneTile.navy : toneTile.neutral,
+              ]"
+              aria-hidden="true"
+            >
+              <Globe class="w-[18px] h-[18px]" />
+            </span>
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="text-sm font-semibold text-navy-950">{{ fuente.nombre }}</p>
+                <Badge :variant="fuente.activa ? 'success' : 'neutral'" dot :pulse="fuente.activa">
                   {{ fuente.activa ? 'Activa' : 'Pausada' }}
                 </Badge>
                 <Badge variant="navy">Cada {{ fuente.frecuencia_minutos }} min</Badge>
-              </p>
-              <p class="text-xs text-ink-500 truncate">{{ fuente.url_base }}</p>
-            </div>
-
-            <div class="flex items-center gap-2 shrink-0">
-              <Badge variant="neutral" class="tabular-nums">
-                {{ fuente.ofertas_count ?? 0 }} ofertas
-              </Badge>
-              <Button variant="ghost" size="sm" @click="handleToggleFuente(fuente)">
-                {{ fuente.activa ? 'Pausar' : 'Activar' }}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                :loading="ejecutandoLote"
-                @click="handleEjecutarFuentes(fuente.id_fuente)"
-              >
-                <Play class="w-3.5 h-3.5" />
-                Rastrear
-              </Button>
-              <Button variant="ghost" size="sm" @click="handleEliminarFuente(fuente.id_fuente)">
-                <Trash2 class="w-3.5 h-3.5 text-danger-text" />
-              </Button>
+              </div>
+              <p class="text-xs text-ink-500 truncate font-mono">{{ fuente.url_base }}</p>
             </div>
           </div>
-        </div>
-      </Card>
 
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <Badge variant="neutral" class="tabular-nums">
+              {{ fuente.ofertas_count ?? 0 }}
+              {{ (fuente.ofertas_count ?? 0) === 1 ? 'oferta' : 'ofertas' }}
+            </Badge>
+            <ToggleSwitch
+              :model-value="fuente.activa"
+              :label="`${fuente.activa ? 'Pausar' : 'Activar'} fuente ${fuente.nombre}`"
+              @update:model-value="handleToggleFuente(fuente)"
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              :loading="ejecutandoLote"
+              @click="handleEjecutarFuentes(fuente.id_fuente)"
+            >
+              <Play class="w-3.5 h-3.5" aria-hidden="true" />
+              Rastrear
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              class="text-danger-text hover:bg-danger-bg hover:text-danger-text"
+              :aria-label="`Eliminar fuente ${fuente.nombre}`"
+              @click="solicitarEliminarFuente(fuente)"
+            >
+              <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+        </li>
+      </ul>
+    </Card>
+
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
       <Card
+        eyebrow="Actividad"
         title="Historial de ejecuciones de ingesta"
         description="Registro de tareas ejecutadas con Firecrawl (extraídas vs. nuevas deduplicadas)."
       >
-        <div v-if="tareas.length === 0" class="text-sm text-ink-500 py-2">
+        <p v-if="tareas.length === 0" class="text-sm text-ink-500 py-2">
           Aún no se registraron ejecuciones de ingesta.
-        </div>
-        <div v-else class="divide-y divide-border">
-          <div
+        </p>
+        <ul v-else class="space-y-2">
+          <li
             v-for="t in tareas"
             :key="t.id_tarea"
-            class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+            class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 rounded-[var(--radius-md)] border border-border bg-surface-muted/30 text-xs"
           >
-            <div class="flex items-center gap-2">
-              <Badge :variant="t.estado === 'completada' ? 'success' : t.estado === 'fallida' ? 'danger' : 'warning'">
+            <div class="flex items-center gap-2 min-w-0">
+              <Badge :variant="estilosEstadoTarea[t.estado] ?? 'warning'">
                 {{ t.estado }}
               </Badge>
-              <span class="font-medium text-ink-900">{{ t.fuente }}</span>
+              <span class="font-semibold text-navy-950 truncate">{{ t.fuente }}</span>
             </div>
-            <div class="flex items-center gap-3 text-ink-600 tabular-nums">
-              <span>Extraídas: {{ t.ofertas_extraidas }}</span>
-              <span>Nuevas: {{ t.ofertas_nuevas }}</span>
-              <span v-if="t.fecha_inicio" class="text-ink-500">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-600">
+              <span>
+                Extraídas:
+                <strong class="text-navy-950 tabular-nums">{{ t.ofertas_extraidas }}</strong>
+              </span>
+              <span>
+                Nuevas:
+                <strong class="text-navy-950 tabular-nums">{{ t.ofertas_nuevas }}</strong>
+              </span>
+              <span v-if="t.fecha_inicio" class="text-[11px] text-ink-500 tabular-nums">
                 {{ new Date(t.fecha_inicio).toLocaleString('es-BO') }}
               </span>
             </div>
-          </div>
-        </div>
+          </li>
+        </ul>
       </Card>
 
       <Card
+        eyebrow="Tolerancia a fallos"
         title="Monitoreo y tolerancia a fallos (RF-10)"
         description="Registro reciente de errores de scraping o límites de API."
       >
-        <div v-if="errores.length === 0" class="text-sm text-ink-500 py-2 flex items-center gap-2">
-          <CheckCircle2 class="w-4 h-4 text-success-text" />
+        <div
+          v-if="errores.length === 0"
+          class="flex items-center gap-3 p-3.5 rounded-[var(--radius-md)] bg-success-bg/60 border border-success-border text-success-text text-xs font-medium"
+        >
+          <CheckCircle2 class="w-4 h-4 shrink-0" aria-hidden="true" />
           Sin errores registrados. Todos los procesos operan con normalidad.
         </div>
-        <ul v-else class="divide-y divide-border">
+        <ul v-else class="space-y-2.5">
           <li
             v-for="err in errores"
             :key="err.id_error"
-            class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-[var(--radius-md)] border border-border bg-surface-muted/30"
           >
-            <div class="space-y-1">
-              <div class="flex items-center gap-2">
-                <AlertCircle class="w-4 h-4 text-danger-text shrink-0" />
-                <Badge :variant="err.resuelto ? 'success' : 'danger'">
-                  {{ err.resuelto ? 'Resuelto' : 'Pendiente' }}
-                </Badge>
-                <Badge variant="neutral">{{ err.modulo }}</Badge>
+            <div class="flex items-start gap-3 min-w-0">
+              <span
+                class="inline-flex items-center justify-center w-8 h-8 rounded-[var(--radius-sm)] bg-danger-bg text-danger-text shrink-0"
+                aria-hidden="true"
+              >
+                <AlertCircle class="w-4 h-4" />
+              </span>
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <Badge :variant="err.resuelto ? 'success' : 'danger'" dot>
+                    {{ err.resuelto ? 'Resuelto' : 'Pendiente' }}
+                  </Badge>
+                  <Badge variant="neutral">{{ err.modulo }}</Badge>
+                </div>
+                <p class="text-xs text-ink-700 leading-relaxed">{{ err.mensaje }}</p>
               </div>
-              <p class="text-xs text-ink-700">{{ err.mensaje }}</p>
             </div>
             <Button
               v-if="!err.resuelto"
               variant="secondary"
               size="sm"
+              class="shrink-0 self-start sm:self-center"
               @click="handleResolverError(err.id_error)"
             >
               Marcar resuelto
@@ -308,24 +398,51 @@ onMounted(cargarTodo)
           </li>
         </ul>
       </Card>
-
-      <Modal :open="modalFuente" title="Registrar nueva fuente" @close="modalFuente = false">
-        <form id="form-fuente" class="space-y-4" @submit.prevent="handleCrearFuente">
-          <Input v-model="nuevaFuente.nombre" label="Nombre del portal" placeholder="Ej. GetOnBoard Tech" required />
-          <Input v-model="nuevaFuente.url_base" label="URL base a rastrear" type="url" placeholder="https://..." required />
-          <Input
-            v-model="nuevaFuente.frecuencia_minutos"
-            label="Frecuencia de rastreo (minutos)"
-            type="number"
-            min="15"
-            max="10080"
-          />
-        </form>
-        <template #footer>
-          <Button variant="secondary" size="sm" @click="modalFuente = false">Cancelar</Button>
-          <Button type="submit" form="form-fuente" size="sm" :loading="guardandoFuente">Guardar</Button>
-        </template>
-      </Modal>
     </div>
-  </AppLayout>
+
+    <Modal :open="modalFuente" title="Registrar nueva fuente" @close="modalFuente = false">
+      <form id="form-fuente" class="space-y-4" @submit.prevent="handleCrearFuente">
+        <Input
+          v-model="nuevaFuente.nombre"
+          label="Nombre del portal"
+          placeholder="Ej. GetOnBoard Tech"
+          required
+        />
+        <Input
+          v-model="nuevaFuente.url_base"
+          label="URL base a rastrear"
+          type="url"
+          placeholder="https://..."
+          required
+        >
+          <template #prefix>
+            <Globe class="w-4 h-4" />
+          </template>
+        </Input>
+        <Input
+          v-model="nuevaFuente.frecuencia_minutos"
+          label="Frecuencia de rastreo (minutos)"
+          type="number"
+          min="15"
+          max="10080"
+          hint="Entre 15 minutos y 7 días (10080 minutos). Por defecto: 1440 (diario)."
+        />
+      </form>
+      <template #footer>
+        <Button variant="secondary" size="sm" @click="modalFuente = false">Cancelar</Button>
+        <Button type="submit" form="form-fuente" size="sm" :loading="guardandoFuente"
+          >Guardar</Button
+        >
+      </template>
+    </Modal>
+
+    <ConfirmDeleteModal
+      :open="Boolean(fuenteAEliminar)"
+      title="Eliminar fuente"
+      :description="`¿Seguro que deseas eliminar la fuente «${fuenteAEliminar?.nombre ?? ''}»? Dejará de rastrearse automáticamente.`"
+      :loading="eliminandoFuente"
+      @close="fuenteAEliminar = null"
+      @confirm="confirmarEliminarFuente"
+    />
+  </div>
 </template>

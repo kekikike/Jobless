@@ -1,16 +1,10 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
-import { Copy, Download, FileText, Pencil, Plus, Sparkles, Trash2 } from 'lucide-vue-next'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { Check, Copy, Download, FileText, Pencil, Plus, Sparkles, Trash2 } from 'lucide-vue-next'
 import type { CartaPresentacion } from '@/types/models'
-import {
-  actualizarCarta,
-  crearCarta,
-  eliminarCarta,
-  listarCartas,
-} from '@/services/cartaService'
+import { actualizarCarta, crearCarta, eliminarCarta, listarCartas } from '@/services/cartaService'
 import { extractErrorMessage } from '@/services/api'
 import { useToast } from '@/composables/useToast'
-import AppLayout from '@/layouts/AppLayout.vue'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
@@ -19,6 +13,8 @@ import Textarea from '@/components/ui/Textarea.vue'
 import Modal from '@/components/ui/Modal.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal.vue'
 
 const { showSuccess, showError } = useToast()
 
@@ -27,6 +23,11 @@ const cargando = ref(false)
 const modalAbierto = ref(false)
 const guardando = ref(false)
 const editandoId = ref<number | null>(null)
+const copiadaId = ref<number | null>(null)
+let copiaTimeout: number | undefined
+
+const cartaAEliminar = ref<CartaPresentacion | null>(null)
+const eliminando = ref(false)
 
 const form = reactive({
   titulo: '',
@@ -86,12 +87,26 @@ async function guardar(): Promise<void> {
 }
 
 async function copiar(carta: CartaPresentacion): Promise<void> {
-  await navigator.clipboard.writeText(carta.contenido)
+  try {
+    await navigator.clipboard.writeText(carta.contenido)
+  } catch {
+    showError('No se pudo copiar el contenido al portapapeles.')
+    return
+  }
+  copiadaId.value = carta.id_carta
   showSuccess('Contenido copiado al portapapeles.')
+  window.clearTimeout(copiaTimeout)
+  copiaTimeout = window.setTimeout(() => {
+    if (copiadaId.value === carta.id_carta) {
+      copiadaId.value = null
+    }
+  }, 1800)
 }
 
 function exportarTxt(carta: CartaPresentacion): void {
-  const blob = new Blob([`${carta.titulo}\n\n${carta.contenido}`], { type: 'text/plain;charset=utf-8' })
+  const blob = new Blob([`${carta.titulo}\n\n${carta.contenido}`], {
+    type: 'text/plain;charset=utf-8',
+  })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -100,59 +115,88 @@ function exportarTxt(carta: CartaPresentacion): void {
   URL.revokeObjectURL(url)
 }
 
-async function borrar(carta: CartaPresentacion): Promise<void> {
+function solicitarEliminar(carta: CartaPresentacion): void {
+  cartaAEliminar.value = carta
+}
+
+async function confirmarEliminar(): Promise<void> {
+  if (!cartaAEliminar.value) return
+  eliminando.value = true
   try {
-    await eliminarCarta(carta.id_carta)
+    await eliminarCarta(cartaAEliminar.value.id_carta)
     showSuccess('Carta eliminada.')
+    cartaAEliminar.value = null
     await cargar()
   } catch (error) {
     showError(extractErrorMessage(error, 'No se pudo eliminar la carta.'))
+  } finally {
+    eliminando.value = false
   }
 }
 
 onMounted(cargar)
+onBeforeUnmount(() => window.clearTimeout(copiaTimeout))
 </script>
 
 <template>
-  <AppLayout>
-    <div class="space-y-6">
-      <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-border">
-        <div class="space-y-1">
-          <h1 class="text-2xl font-semibold text-navy-900 tracking-[-0.02em]">
-            Cartas de presentación
-          </h1>
-          <p class="text-sm text-ink-500">
-            Administra, edita, copia o exporta las cartas generadas con IA para tus postulaciones (RF-15 y RF-17).
-          </p>
-        </div>
-        <Button size="sm" @click="abrirNueva">
-          <Plus class="w-4 h-4" />
+  <div class="space-y-6">
+    <PageHeader
+      eyebrow="Documentos"
+      title="Cartas de presentación"
+      description="Administra, edita, copia o exporta las cartas generadas con IA para tus postulaciones (RF-15 y RF-17)."
+    >
+      <Button variant="accent" size="sm" @click="abrirNueva">
+        <Plus class="w-4 h-4" aria-hidden="true" />
+        Nueva carta manual
+      </Button>
+    </PageHeader>
+
+    <div v-if="cargando" class="space-y-4">
+      <Card v-for="i in 2" :key="i"><Skeleton :lines="4" /></Card>
+    </div>
+
+    <EmptyState
+      v-else-if="cartas.length === 0"
+      title="Todavía no tienes cartas guardadas"
+      description="Abre cualquier vacante en Ofertas y haz clic en 'Generar carta con IA', o redacta una carta manual."
+      :icon="FileText"
+    >
+      <template #action>
+        <Button variant="secondary" size="sm" @click="abrirNueva">
+          <Plus class="w-4 h-4" aria-hidden="true" />
           Nueva carta manual
         </Button>
-      </header>
+      </template>
+    </EmptyState>
 
-      <div v-if="cargando" class="space-y-4">
-        <Card v-for="i in 2" :key="i"><Skeleton :lines="4" /></Card>
-      </div>
-
-      <EmptyState
-        v-else-if="cartas.length === 0"
-        title="Todavía no tienes cartas guardadas"
-        description="Abre cualquier vacante en Ofertas y haz clic en 'Generar carta con IA', o redacta una carta manual."
-      />
-
-      <div v-else class="space-y-4">
-        <Card v-for="carta in cartas" :key="carta.id_carta">
-          <div class="space-y-3">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div class="space-y-1">
-                <h2 class="text-base font-semibold text-navy-900 flex items-center gap-2">
-                  <FileText class="w-4 h-4 text-navy-800 shrink-0" />
+    <div v-else class="space-y-4">
+      <Card
+        v-for="(carta, index) in cartas"
+        :key="carta.id_carta"
+        no-padding
+        class="section-reveal relative overflow-hidden"
+        :style="{ animationDelay: `${Math.min(index, 6) * 50}ms` }"
+      >
+        <span
+          class="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-navy-800 via-navy-500 to-acid-300"
+          aria-hidden="true"
+        />
+        <div class="space-y-4 p-5 pl-6 sm:p-6 sm:pl-7">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex items-start gap-3.5 min-w-0">
+              <span
+                class="inline-flex items-center justify-center w-10 h-10 rounded-[var(--radius-md)] bg-navy-100 text-navy-800 shrink-0"
+                aria-hidden="true"
+              >
+                <FileText class="w-[18px] h-[18px]" />
+              </span>
+              <div class="space-y-1.5 min-w-0">
+                <h2 class="font-display text-lg font-bold text-navy-950 leading-snug">
                   {{ carta.titulo }}
                 </h2>
-                <div class="flex items-center gap-2">
-                  <Badge :variant="carta.generada_con_ia ? 'navy' : 'neutral'">
-                    <Sparkles v-if="carta.generada_con_ia" class="w-3 h-3 mr-1" />
+                <div class="flex flex-wrap items-center gap-2">
+                  <Badge :variant="carta.generada_con_ia ? 'acid' : 'neutral'">
+                    <Sparkles v-if="carta.generada_con_ia" class="w-3 h-3" aria-hidden="true" />
                     {{ carta.generada_con_ia ? 'Generada con Gemini IA' : 'Manual' }}
                   </Badge>
                   <span v-if="carta.oferta" class="text-xs text-ink-500">
@@ -160,56 +204,85 @@ onMounted(cargar)
                   </span>
                 </div>
               </div>
-
-              <div class="flex flex-wrap items-center gap-1.5">
-                <Button variant="secondary" size="sm" @click="copiar(carta)">
-                  <Copy class="w-3.5 h-3.5" />
-                  Copiar
-                </Button>
-                <Button variant="secondary" size="sm" @click="exportarTxt(carta)">
-                  <Download class="w-3.5 h-3.5" />
-                  Exportar .txt
-                </Button>
-                <Button variant="ghost" size="sm" @click="abrirEditar(carta)">
-                  <Pencil class="w-3.5 h-3.5" />
-                </Button>
-                <Button variant="ghost" size="sm" @click="borrar(carta)">
-                  <Trash2 class="w-3.5 h-3.5 text-danger-text" />
-                </Button>
-              </div>
             </div>
 
-            <pre class="whitespace-pre-wrap font-sans text-sm text-ink-700 bg-surface-muted/60 border border-border rounded-[var(--radius-md)] p-4 leading-relaxed">{{ carta.contenido }}</pre>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <Button variant="secondary" size="sm" @click="copiar(carta)">
+                <Check
+                  v-if="copiadaId === carta.id_carta"
+                  class="w-3.5 h-3.5 text-success-text"
+                  aria-hidden="true"
+                />
+                <Copy v-else class="w-3.5 h-3.5" aria-hidden="true" />
+                {{ copiadaId === carta.id_carta ? '¡Copiado!' : 'Copiar' }}
+              </Button>
+              <Button variant="secondary" size="sm" @click="exportarTxt(carta)">
+                <Download class="w-3.5 h-3.5" aria-hidden="true" />
+                Exportar .txt
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label="Editar carta"
+                title="Editar carta"
+                @click="abrirEditar(carta)"
+              >
+                <Pencil class="w-3.5 h-3.5" aria-hidden="true" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                class="text-danger-text hover:bg-danger-bg hover:text-danger-text"
+                aria-label="Eliminar carta"
+                title="Eliminar carta"
+                @click="solicitarEliminar(carta)"
+              >
+                <Trash2 class="w-3.5 h-3.5" aria-hidden="true" />
+              </Button>
+            </div>
           </div>
-        </Card>
-      </div>
 
-      <Modal
-        :open="modalAbierto"
-        :title="editandoId ? 'Editar carta de presentación' : 'Nueva carta de presentación'"
-        size="lg"
-        @close="modalAbierto = false"
-      >
-        <form id="form-carta" class="space-y-4" @submit.prevent="guardar">
-          <Input
-            v-model="form.titulo"
-            label="Título"
-            placeholder="Ej. Carta para Full Stack Developer — AndesCloud"
-            required
-          />
-          <Textarea
-            v-model="form.contenido"
-            label="Contenido"
-            :rows="10"
-            placeholder="Redacta o ajusta el contenido de tu carta..."
-            required
-          />
-        </form>
-        <template #footer>
-          <Button variant="secondary" size="sm" @click="modalAbierto = false">Cancelar</Button>
-          <Button type="submit" form="form-carta" size="sm" :loading="guardando">Guardar</Button>
-        </template>
-      </Modal>
+          <pre
+            class="whitespace-pre-wrap font-sans text-sm text-ink-700 bg-surface-muted/50 border border-border rounded-[var(--radius-md)] p-4 leading-relaxed"
+            >{{ carta.contenido }}</pre>
+        </div>
+      </Card>
     </div>
-  </AppLayout>
+
+    <Modal
+      :open="modalAbierto"
+      :title="editandoId ? 'Editar carta de presentación' : 'Nueva carta de presentación'"
+      size="lg"
+      @close="modalAbierto = false"
+    >
+      <form id="form-carta" class="space-y-4" @submit.prevent="guardar">
+        <Input
+          v-model="form.titulo"
+          label="Título"
+          placeholder="Ej. Carta para Full Stack Developer — AndesCloud"
+          required
+        />
+        <Textarea
+          v-model="form.contenido"
+          label="Contenido"
+          :rows="10"
+          placeholder="Redacta o ajusta el contenido de tu carta..."
+          required
+        />
+      </form>
+      <template #footer>
+        <Button variant="secondary" size="sm" @click="modalAbierto = false">Cancelar</Button>
+        <Button type="submit" form="form-carta" size="sm" :loading="guardando">Guardar</Button>
+      </template>
+    </Modal>
+
+    <ConfirmDeleteModal
+      :open="Boolean(cartaAEliminar)"
+      title="Eliminar carta de presentación"
+      :description="`¿Seguro que deseas eliminar «${cartaAEliminar?.titulo ?? ''}»? Esta acción no se puede deshacer.`"
+      :loading="eliminando"
+      @close="cartaAEliminar = null"
+      @confirm="confirmarEliminar"
+    />
+  </div>
 </template>

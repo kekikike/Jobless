@@ -1,10 +1,5 @@
 export type TipoHabilidad =
-  | 'lenguaje'
-  | 'framework'
-  | 'base_de_datos'
-  | 'herramienta'
-  | 'cloud'
-  | 'otro'
+  'lenguaje' | 'framework' | 'base_de_datos' | 'herramienta' | 'cloud' | 'otro'
 
 export type NivelHabilidad = 'basico' | 'intermedio' | 'avanzado'
 

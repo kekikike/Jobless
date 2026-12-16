@@ -105,6 +105,7 @@ async function confirmarEliminar(): Promise<void> {
 
 <template>
   <Card
+    eyebrow="Contacto"
     title="Enlaces profesionales"
     description="Repositorios de código, perfil de LinkedIn y sitio personal."
   >
@@ -129,23 +130,34 @@ async function confirmarEliminar(): Promise<void> {
       </template>
     </EmptyState>
 
-    <ul v-else class="divide-y divide-border border border-border rounded-[var(--radius-md)]">
+    <ul v-else class="space-y-2.5">
       <li
         v-for="enlace in perfilStore.enlaces"
         :key="enlace.id_enlace"
-        class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-surface first:rounded-t-[var(--radius-md)] last:rounded-b-[var(--radius-md)]"
+        class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-[var(--radius-md)] border border-border bg-surface-muted/30 hover:bg-surface hover:border-navy-200 transition-colors"
       >
         <div class="min-w-0 flex items-center gap-3">
-          <Badge variant="navy">{{ enlace.tipo }}</Badge>
-          <a
-            :href="enlace.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-1.5 text-sm text-accent-600 hover:text-navy-900 hover:underline truncate"
+          <span
+            class="inline-flex items-center justify-center w-9 h-9 rounded-[var(--radius-md)] bg-navy-100 text-navy-800 shrink-0"
+            aria-hidden="true"
           >
-            <span class="truncate">{{ enlace.url }}</span>
-            <ExternalLink class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          </a>
+            <Link2 class="w-4 h-4" />
+          </span>
+          <div class="min-w-0 space-y-1">
+            <Badge variant="navy">{{ enlace.tipo }}</Badge>
+            <a
+              :href="enlace.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="group flex items-center gap-1.5 text-sm text-navy-800 hover:text-navy-950 underline-offset-4 hover:underline decoration-acid-500 decoration-2 truncate"
+            >
+              <span class="truncate">{{ enlace.url }}</span>
+              <ExternalLink
+                class="w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              />
+            </a>
+          </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <Button

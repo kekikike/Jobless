@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   ArrowRight,
-  BarChart3,
   Briefcase,
+  Building2,
   CheckCircle2,
   Circle,
   KanbanSquare,
+  Laptop,
+  MapPin,
+  Target,
   TrendingUp,
   User,
+  Wifi,
 } from 'lucide-vue-next'
 import type { DashboardResumen, ModalidadOferta } from '@/types/models'
 import { useAuthStore } from '@/stores/auth'
@@ -17,11 +21,15 @@ import { usePerfilStore } from '@/stores/perfil'
 import { obtenerDashboard } from '@/services/dashboardService'
 import { extractErrorMessage } from '@/services/api'
 import { useToast } from '@/composables/useToast'
-import AppLayout from '@/layouts/AppLayout.vue'
+import { toneTile, type Tone } from '@/utils/tones'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
+import StatCard from '@/components/ui/StatCard.vue'
+import ProgressBar from '@/components/ui/ProgressBar.vue'
+import ProgressRing from '@/components/ui/ProgressRing.vue'
+import AnimatedNumber from '@/components/ui/AnimatedNumber.vue'
 
 const authStore = useAuthStore()
 const perfilStore = usePerfilStore()
@@ -37,13 +45,17 @@ const etiquetasModalidad: Record<ModalidadOferta, string> = {
   freelance: 'Freelance',
 }
 
+const metaModalidad: Record<ModalidadOferta, { icon: Component; tone: Tone }> = {
+  remoto: { icon: Wifi, tone: 'success' },
+  hibrido: { icon: Building2, tone: 'navy' },
+  local: { icon: MapPin, tone: 'warning' },
+  freelance: { icon: Laptop, tone: 'violet' },
+}
+
 onMounted(async () => {
   cargandoDashboard.value = true
   try {
-    const [, resumen] = await Promise.all([
-      perfilStore.cargarPerfil(),
-      obtenerDashboard(),
-    ])
+    const [, resumen] = await Promise.all([perfilStore.cargarPerfil(), obtenerDashboard()])
     dashboard.value = resumen
   } catch (error) {
     showError(extractErrorMessage(error, 'No se pudo cargar el resumen del dashboard.'))
@@ -54,169 +66,272 @@ onMounted(async () => {
 </script>
 
 <template>
-  <AppLayout>
-    <div class="space-y-6">
-      <section class="section-reveal flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="space-y-1">
-          <h1 class="text-2xl font-semibold text-navy-900 tracking-[-0.02em]">
-            Hola, {{ authStore.usuario?.nombre }}
+  <div class="space-y-6">
+    <section
+      class="section-reveal relative overflow-hidden rounded-[var(--radius-xl)] bg-navy-950 bg-grid text-white p-6 sm:p-8 lg:p-10"
+    >
+      <div
+        class="pointer-events-none absolute -top-24 -right-16 w-72 h-72 rounded-full bg-navy-500/30 blur-3xl"
+        aria-hidden="true"
+      />
+      <div
+        class="pointer-events-none absolute -bottom-24 right-28 w-56 h-56 rounded-full bg-acid-400/15 blur-3xl"
+        aria-hidden="true"
+      />
+      <div class="relative flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div class="max-w-2xl space-y-3">
+          <p class="eyebrow flex items-center gap-2 text-acid-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-acid-300 pulse-dot" aria-hidden="true" />
+            Panel de control
+          </p>
+          <h1
+            class="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold leading-[1.05] text-white"
+          >
+            Hola, {{ authStore.usuario?.nombre }}<span class="text-acid-300">.</span>
           </h1>
-          <p class="text-sm text-ink-500 max-w-2xl">
-            Panel de inteligencia del mercado laboral tech, demanda de stacks y avance de tus postulaciones.
+          <p class="text-sm sm:text-[15px] text-navy-100/80 leading-relaxed max-w-xl">
+            Panel de inteligencia del mercado laboral tech, demanda de stacks y avance de tus
+            postulaciones.
           </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
           <RouterLink to="/ofertas">
             <Button variant="secondary" size="sm">
-              <Briefcase class="w-4 h-4" />
+              <Briefcase class="w-4 h-4" aria-hidden="true" />
               Explorar ofertas
             </Button>
           </RouterLink>
           <RouterLink to="/kanban">
-            <Button size="sm">
-              <KanbanSquare class="w-4 h-4" />
+            <Button variant="accent" size="sm">
+              <KanbanSquare class="w-4 h-4" aria-hidden="true" />
               Mi Kanban
-              <ArrowRight class="w-4 h-4" />
+              <ArrowRight class="w-4 h-4" aria-hidden="true" />
             </Button>
           </RouterLink>
         </div>
-      </section>
-
-      <!-- KPIs principales (RF-24) -->
-      <section v-if="dashboard" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <p class="text-xs text-ink-500 font-medium">Ofertas vigentes</p>
-          <p class="mt-1 text-2xl font-semibold text-navy-900 tabular-nums">
-            {{ dashboard.mercado.total_ofertas_vigentes }}
-          </p>
-        </Card>
-        <Card>
-          <p class="text-xs text-ink-500 font-medium">Mis postulaciones</p>
-          <p class="mt-1 text-2xl font-semibold text-navy-900 tabular-nums">
-            {{ dashboard.personal.total_postulaciones }}
-          </p>
-        </Card>
-        <Card>
-          <p class="text-xs text-ink-500 font-medium">En proceso activo</p>
-          <p class="mt-1 text-2xl font-semibold text-navy-900 tabular-nums">
-            {{ dashboard.personal.en_proceso }}
-          </p>
-        </Card>
-        <Card>
-          <p class="text-xs text-ink-500 font-medium">Tasa de entrevista</p>
-          <p class="mt-1 text-2xl font-semibold text-success-text tabular-nums">
-            {{ dashboard.personal.tasa_entrevista }}%
-          </p>
-        </Card>
-      </section>
-
-      <!-- Gráficos del mercado: Stacks más demandados (RF-12, RF-22) y Modalidades (RF-23) -->
-      <div v-if="cargandoDashboard && !dashboard" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card class="lg:col-span-2"><Skeleton :lines="5" /></Card>
-        <Card><Skeleton :lines="4" /></Card>
       </div>
+    </section>
 
-      <div v-else-if="dashboard" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card
-          class="lg:col-span-2"
-          title="Ranking de tecnologías más demandadas (RF-12 / RF-22)"
-          description="Consolidado en tiempo real desde las ofertas laborales vigentes."
+    <!-- KPIs principales (RF-24) -->
+    <section v-if="dashboard" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <StatCard
+        label="Ofertas vigentes"
+        :value="dashboard.mercado.total_ofertas_vigentes"
+        :icon="Briefcase"
+        tone="navy"
+        hint="Vacantes activas en el mercado"
+      />
+      <StatCard
+        label="Mis postulaciones"
+        :value="dashboard.personal.total_postulaciones"
+        :icon="KanbanSquare"
+        tone="violet"
+        hint="Registradas en tu tablero"
+        :delay="60"
+      />
+      <StatCard
+        label="En proceso activo"
+        :value="dashboard.personal.en_proceso"
+        :icon="Target"
+        tone="warning"
+        hint="Siguen en juego"
+        :delay="120"
+      />
+      <StatCard
+        label="Tasa de entrevista"
+        :value="dashboard.personal.tasa_entrevista"
+        :icon="TrendingUp"
+        tone="success"
+        suffix="%"
+        hint="Postulaciones que llegan a entrevista"
+        :delay="180"
+      />
+    </section>
+    <section v-else-if="cargandoDashboard" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div
+        v-for="i in 4"
+        :key="i"
+        class="bg-surface border border-border rounded-[var(--radius-lg)] shadow-[var(--shadow-card)] p-5"
+      >
+        <Skeleton :lines="2" height-class="h-5" />
+      </div>
+    </section>
+
+    <!-- Gráficos del mercado: Stacks más demandados (RF-12, RF-22) y Modalidades (RF-23) -->
+    <div v-if="cargandoDashboard && !dashboard" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <Card class="lg:col-span-2"><Skeleton :lines="5" /></Card>
+      <Card><Skeleton :lines="4" /></Card>
+    </div>
+
+    <div v-else-if="dashboard" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <Card
+        class="lg:col-span-2"
+        eyebrow="Mercado"
+        title="Ranking de tecnologías más demandadas (RF-12 / RF-22)"
+        description="Consolidado en tiempo real desde las ofertas laborales vigentes."
+      >
+        <div
+          v-if="dashboard.mercado.top_tecnologias.length === 0"
+          class="text-sm text-ink-500 py-4"
         >
-          <template #actions>
-            <BarChart3 class="w-4 h-4 text-navy-800" />
-          </template>
+          Aún no hay suficientes tecnologías clasificadas.
+        </div>
 
-          <div v-if="dashboard.mercado.top_tecnologias.length === 0" class="text-sm text-ink-500 py-4">
-            Aún no hay suficientes tecnologías clasificadas.
-          </div>
-
-          <ul v-else class="space-y-3">
-            <li
-              v-for="tech in dashboard.mercado.top_tecnologias"
-              :key="tech.id_habilidad"
-              class="space-y-1"
-            >
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-medium text-ink-900">{{ tech.nombre }}</span>
-                <span class="text-ink-500 tabular-nums">
-                  {{ tech.total_ofertas }} ofertas ({{ tech.porcentaje }}%)
-                </span>
-              </div>
-              <div class="w-full h-2.5 bg-surface-muted rounded-full overflow-hidden border border-border">
-                <div
-                  class="h-full bg-navy-800 rounded-full transition-all duration-300"
-                  :style="{ width: `${Math.max(tech.porcentaje, 6)}%` }"
+        <ul v-else class="space-y-4">
+          <li v-for="(tech, index) in dashboard.mercado.top_tecnologias" :key="tech.id_habilidad">
+            <div class="flex items-center gap-3">
+              <span
+                :class="[
+                  'inline-flex items-center justify-center w-7 h-7 rounded-[var(--radius-sm)] font-mono text-[11px] font-bold shrink-0',
+                  index === 0
+                    ? 'bg-acid-300 text-navy-950'
+                    : index < 3
+                      ? 'bg-navy-100 text-navy-800'
+                      : 'bg-surface-muted text-ink-500',
+                ]"
+                aria-hidden="true"
+              >
+                {{ String(index + 1).padStart(2, '0') }}
+              </span>
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="font-semibold text-navy-950 truncate">{{ tech.nombre }}</span>
+                  <span class="text-ink-500 tabular-nums shrink-0">
+                    {{ tech.total_ofertas }}
+                    {{ tech.total_ofertas === 1 ? 'oferta' : 'ofertas' }} ·
+                    <span class="font-semibold text-navy-800">{{ tech.porcentaje }}%</span>
+                  </span>
+                </div>
+                <ProgressBar
+                  :value="Math.max(tech.porcentaje, 4)"
+                  :tone="index === 0 ? 'acid' : 'navy'"
+                  :delay="index * 70"
+                  :label="`Demanda de ${tech.nombre}`"
                 />
               </div>
-            </li>
-          </ul>
-        </Card>
-
-        <Card
-          title="Distribución por modalidad (RF-23)"
-          description="Proporción de vacantes remotas, híbridas, locales y freelance."
-        >
-          <template #actions>
-            <TrendingUp class="w-4 h-4 text-navy-800" />
-          </template>
-
-          <div class="space-y-3">
-            <div
-              v-for="mod in dashboard.mercado.modalidades"
-              :key="mod.modalidad"
-              class="p-3 rounded-[var(--radius-md)] border border-border bg-surface-muted/40 space-y-1.5"
-            >
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-semibold text-navy-900">
-                  {{ etiquetasModalidad[mod.modalidad] ?? mod.modalidad }}
-                </span>
-                <Badge variant="navy" class="tabular-nums">{{ mod.porcentaje }}%</Badge>
-              </div>
-              <div class="w-full h-1.5 bg-surface rounded-full overflow-hidden">
-                <div class="h-full bg-navy-700" :style="{ width: `${mod.porcentaje}%` }" />
-              </div>
-              <p class="text-[11px] text-ink-500 tabular-nums">{{ mod.total }} vacantes</p>
             </div>
-          </div>
-        </Card>
-      </div>
+          </li>
+        </ul>
+      </Card>
 
-      <!-- Completitud del perfil profesional -->
       <Card
-        title="Completitud del perfil profesional"
-        description="Un perfil completo mejora la precisión del análisis de afinidad con IA."
+        eyebrow="Modalidades"
+        title="Distribución por modalidad (RF-23)"
+        description="Proporción de vacantes remotas, híbridas, locales y freelance."
       >
-        <template #actions>
-          <div class="flex items-center gap-2">
-            <Badge
-              :variant="perfilStore.porcentajeCompletitud === 100 ? 'success' : 'navy'"
-              class="tabular-nums"
-            >
-              {{ perfilStore.porcentajeCompletitud }}%
-            </Badge>
-            <RouterLink to="/perfil">
-              <Button variant="secondary" size="sm">
-                <User class="w-3.5 h-3.5" />
-                Editar perfil
-              </Button>
-            </RouterLink>
-          </div>
-        </template>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <div class="space-y-4">
           <div
-            v-for="criterio in perfilStore.criteriosCompletitud"
-            :key="criterio.clave"
-            class="flex items-center gap-2 px-3 py-2.5 rounded-[var(--radius-md)] border border-border bg-surface-muted/40 text-xs"
+            v-for="(mod, index) in dashboard.mercado.modalidades"
+            :key="mod.modalidad"
+            class="space-y-1.5"
           >
-            <CheckCircle2 v-if="criterio.completo" class="w-4 h-4 text-success-text shrink-0" />
-            <Circle v-else class="w-4 h-4 text-ink-400 shrink-0" />
-            <span :class="criterio.completo ? 'text-ink-900 font-medium' : 'text-ink-500'">
-              {{ criterio.etiqueta }}
-            </span>
+            <div class="flex items-center gap-3">
+              <span
+                :class="[
+                  'inline-flex items-center justify-center w-9 h-9 rounded-[var(--radius-md)] shrink-0',
+                  toneTile[metaModalidad[mod.modalidad]?.tone ?? 'navy'],
+                ]"
+                aria-hidden="true"
+              >
+                <component :is="metaModalidad[mod.modalidad]?.icon ?? Building2" class="w-4 h-4" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-navy-950">
+                    {{ etiquetasModalidad[mod.modalidad] ?? mod.modalidad }}
+                  </span>
+                  <Badge
+                    :variant="metaModalidad[mod.modalidad]?.tone ?? 'navy'"
+                    class="tabular-nums"
+                  >
+                    {{ mod.porcentaje }}%
+                  </Badge>
+                </div>
+                <div class="mt-2">
+                  <ProgressBar
+                    :value="mod.porcentaje"
+                    :tone="metaModalidad[mod.modalidad]?.tone ?? 'navy'"
+                    size="xs"
+                    :delay="index * 90"
+                    :label="`Porcentaje de vacantes ${etiquetasModalidad[mod.modalidad]}`"
+                  />
+                </div>
+              </div>
+            </div>
+            <p class="pl-12 text-[11px] text-ink-500 tabular-nums">
+              {{ mod.total }} {{ mod.total === 1 ? 'vacante' : 'vacantes' }}
+            </p>
           </div>
         </div>
       </Card>
     </div>
-  </AppLayout>
+
+    <!-- Completitud del perfil profesional -->
+    <Card
+      eyebrow="Tu perfil"
+      title="Completitud del perfil profesional"
+      description="Un perfil completo mejora la precisión del análisis de afinidad con IA."
+    >
+      <template #actions>
+        <RouterLink to="/perfil">
+          <Button variant="secondary" size="sm">
+            <User class="w-3.5 h-3.5" aria-hidden="true" />
+            Editar perfil
+          </Button>
+        </RouterLink>
+      </template>
+
+      <div class="flex flex-col md:flex-row md:items-center gap-6">
+        <div class="flex items-center gap-4 shrink-0">
+          <ProgressRing
+            :value="perfilStore.porcentajeCompletitud"
+            :size="96"
+            :stroke="9"
+            :tone="perfilStore.porcentajeCompletitud === 100 ? 'success' : 'navy'"
+            label="Completitud del perfil"
+          >
+            <AnimatedNumber
+              :value="perfilStore.porcentajeCompletitud"
+              suffix="%"
+              class="font-display text-xl font-extrabold text-navy-950"
+            />
+          </ProgressRing>
+          <div class="space-y-1">
+            <p class="font-display text-base font-bold text-navy-950 leading-snug">
+              {{
+                perfilStore.porcentajeCompletitud === 100
+                  ? '¡Perfil completo!'
+                  : 'Sigue completando tu perfil'
+              }}
+            </p>
+            <p class="text-xs text-ink-500 tabular-nums">
+              {{ perfilStore.criteriosCompletitud.filter((c) => c.completo).length }} de
+              {{ perfilStore.criteriosCompletitud.length }} criterios cumplidos
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1">
+          <div
+            v-for="criterio in perfilStore.criteriosCompletitud"
+            :key="criterio.clave"
+            :class="[
+              'flex items-center gap-2.5 px-3.5 py-3 rounded-[var(--radius-md)] border text-xs transition-colors',
+              criterio.completo
+                ? 'border-success-border bg-success-bg/50 text-navy-900 font-medium'
+                : 'border-border bg-surface-muted/40 text-ink-500',
+            ]"
+          >
+            <CheckCircle2
+              v-if="criterio.completo"
+              class="w-4 h-4 text-success-text shrink-0"
+              aria-hidden="true"
+            />
+            <Circle v-else class="w-4 h-4 text-ink-400 shrink-0" aria-hidden="true" />
+            <span>{{ criterio.etiqueta }}</span>
+          </div>
+        </div>
+      </div>
+    </Card>
+  </div>
 </template>
