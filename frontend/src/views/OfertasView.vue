@@ -102,10 +102,12 @@ const tonoAfinidad = computed<Tone>(() => {
 
 function onModalidadChange(valor: string): void {
   modalidad.value = valor as ModalidadOferta | ''
+  void cargarOfertas(1)
 }
 
 function onHabilidadChange(valor: string): void {
   idHabilidad.value = valor ? Number(valor) : ''
+  void cargarOfertas(1)
 }
 
 function onCartaChange(valor: string): void {
@@ -152,7 +154,11 @@ async function ejecutarAnalisis(forzarIA: boolean): Promise<void> {
   try {
     analisis.value = await analizarAfinidad(ofertaActiva.value.id_oferta, forzarIA)
     if (forzarIA) {
-      showSuccess('Análisis enriquecido con Gemini IA.')
+      if (analisis.value.usado_llm) {
+        showSuccess('Análisis enriquecido con Gemini IA.')
+      } else {
+        showError('Gemini IA no estuvo disponible (revisa GEMINI_API_KEY o Monitoreo). Se mostró el análisis local.')
+      }
     }
   } catch (error) {
     showError(extractErrorMessage(error, 'No se pudo calcular la afinidad con esta vacante.'))

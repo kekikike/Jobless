@@ -60,7 +60,7 @@ class CartaController extends Controller
 
     public function update(CartaPresentacionRequest $request, CartaPresentacion $carta): JsonResponse
     {
-        abort_if($carta->id_usuario !== $request->user()->id_usuario, 403, 'No tienes permiso para editar esta carta.');
+        abort_if((int) $carta->id_usuario !== (int) $request->user()->id_usuario, 403, 'No tienes permiso para editar esta carta.');
 
         $actualizada = $this->cartaService->actualizar($carta, $request->validated());
 
@@ -72,7 +72,7 @@ class CartaController extends Controller
 
     public function destroy(Request $request, CartaPresentacion $carta): JsonResponse
     {
-        abort_if($carta->id_usuario !== $request->user()->id_usuario, 403, 'No tienes permiso para eliminar esta carta.');
+        abort_if((int) $carta->id_usuario !== (int) $request->user()->id_usuario, 403, 'No tienes permiso para eliminar esta carta.');
 
         $this->cartaService->eliminar($carta);
 

@@ -70,6 +70,12 @@ export function extractErrorMessage(
 ): string {
   if (axios.isAxiosError<ApiErrorPayload>(error)) {
     const data = error.response?.data
+    if (error.response?.status === 422 && data?.errors) {
+      const primerCampo = Object.values(data.errors).flat()[0]
+      if (primerCampo) {
+        return primerCampo
+      }
+    }
     if (data?.message) {
       return data.message
     }

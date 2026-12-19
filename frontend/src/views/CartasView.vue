@@ -4,6 +4,7 @@ import { Check, Copy, Download, FileText, Pencil, Plus, Sparkles, Trash2 } from 
 import type { CartaPresentacion } from '@/types/models'
 import { actualizarCarta, crearCarta, eliminarCarta, listarCartas } from '@/services/cartaService'
 import { extractErrorMessage } from '@/services/api'
+import { useFormErrors } from '@/composables/useFormErrors'
 import { useToast } from '@/composables/useToast'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
@@ -17,6 +18,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal.vue'
 
 const { showSuccess, showError } = useToast()
+const { getError, setFromError, clearField, clearAll } = useFormErrors()
 
 const cartas = ref<CartaPresentacion[]>([])
 const cargando = ref(false)
@@ -47,6 +49,7 @@ async function cargar(): Promise<void> {
 }
 
 function abrirNueva(): void {
+  clearAll()
   editandoId.value = null
   form.titulo = ''
   form.contenido = ''
@@ -55,6 +58,7 @@ function abrirNueva(): void {
 }
 
 function abrirEditar(carta: CartaPresentacion): void {
+  clearAll()
   editandoId.value = carta.id_carta
   form.titulo = carta.titulo
   form.contenido = carta.contenido
@@ -63,6 +67,7 @@ function abrirEditar(carta: CartaPresentacion): void {
 }
 
 async function guardar(): Promise<void> {
+  clearAll()
   guardando.value = true
   try {
     const payload = {
@@ -80,7 +85,10 @@ async function guardar(): Promise<void> {
     modalAbierto.value = false
     await cargar()
   } catch (error) {
-    showError(extractErrorMessage(error, 'No se pudo guardar la carta.'))
+    const esValidacion = setFromError(error)
+    if (!esValidacion) {
+      showError(extractErrorMessage(error, 'No se pudo guardar la carta.'))
+    }
   } finally {
     guardando.value = false
   }
@@ -260,14 +268,20 @@ onBeforeUnmount(() => window.clearTimeout(copiaTimeout))
           v-model="form.titulo"
           label="Título"
           placeholder="Ej. Carta para Full Stack Developer — AndesCloud"
+          :maxlength="200"
+          :error="getError('titulo')"
           required
+          @input="clearField('titulo')"
         />
         <Textarea
           v-model="form.contenido"
           label="Contenido"
           :rows="10"
           placeholder="Redacta o ajusta el contenido de tu carta..."
+          :maxlength="10000"
+          :error="getError('contenido')"
           required
+          @input="clearField('contenido')"
         />
       </form>
       <template #footer>

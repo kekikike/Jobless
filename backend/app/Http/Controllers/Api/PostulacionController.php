@@ -58,7 +58,7 @@ class PostulacionController extends Controller
 
     public function actualizarEstado(ActualizarEstadoPostulacionRequest $request, Postulacion $postulacion): JsonResponse
     {
-        abort_if($postulacion->id_usuario !== $request->user()->id_usuario, 403, 'No tienes permiso para modificar esta postulación.');
+        abort_if((int) $postulacion->id_usuario !== (int) $request->user()->id_usuario, 403, 'No tienes permiso para modificar esta postulación.');
 
         $actualizada = $this->postulacionService->actualizarEstado($postulacion, $request->validated());
 
@@ -70,7 +70,7 @@ class PostulacionController extends Controller
 
     public function destroy(Request $request, Postulacion $postulacion): JsonResponse
     {
-        abort_if($postulacion->id_usuario !== $request->user()->id_usuario, 403, 'No tienes permiso para eliminar esta postulación.');
+        abort_if((int) $postulacion->id_usuario !== (int) $request->user()->id_usuario, 403, 'No tienes permiso para eliminar esta postulación.');
 
         $this->postulacionService->eliminar($postulacion);
 

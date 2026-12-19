@@ -6,7 +6,6 @@ export interface ProyectoPayload {
   descripcion: string
   tecnologias: string[]
   url?: string | null
-  repositorio_url?: string | null
 }
 
 export async function listarProyectos(): Promise<ProyectoPortafolio[]> {

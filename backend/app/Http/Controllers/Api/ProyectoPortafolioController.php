@@ -37,7 +37,7 @@ class ProyectoPortafolioController extends Controller
 
     public function update(ProyectoPortafolioRequest $request, Proyecto $proyecto): JsonResponse
     {
-        abort_if($proyecto->id_usuario !== $request->user()->id_usuario, 403, 'No tienes permiso para editar este proyecto.');
+        abort_if((int) $proyecto->id_usuario !== (int) $request->user()->id_usuario, 403, 'No tienes permiso para editar este proyecto.');
 
         $actualizado = $this->proyectoService->actualizar($proyecto, $request->validated());
 
@@ -49,7 +49,7 @@ class ProyectoPortafolioController extends Controller
 
     public function destroy(Request $request, Proyecto $proyecto): JsonResponse
     {
-        abort_if($proyecto->id_usuario !== $request->user()->id_usuario, 403, 'No tienes permiso para eliminar este proyecto.');
+        abort_if((int) $proyecto->id_usuario !== (int) $request->user()->id_usuario, 403, 'No tienes permiso para eliminar este proyecto.');
 
         $this->proyectoService->eliminar($proyecto);
 

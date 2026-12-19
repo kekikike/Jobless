@@ -15,6 +15,7 @@ import {
   type TareaIngestaItem,
 } from '@/services/fuenteService'
 import { extractErrorMessage } from '@/services/api'
+import { useFormErrors } from '@/composables/useFormErrors'
 import { useToast } from '@/composables/useToast'
 import { toneTile } from '@/utils/tones'
 import Card from '@/components/ui/Card.vue'
@@ -30,6 +31,7 @@ import CheckboxField from '@/components/ui/CheckboxField.vue'
 import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal.vue'
 
 const { showSuccess, showError } = useToast()
+const { getError, setFromError, clearField, clearAll } = useFormErrors()
 
 const fuentes = ref<FuentePortal[]>([])
 const errores = ref<RegistroError[]>([])
@@ -101,6 +103,7 @@ async function handleEjecutarFuentes(idFuente?: number): Promise<void> {
 }
 
 async function handleCrearFuente(): Promise<void> {
+  clearAll()
   guardandoFuente.value = true
   try {
     await crearFuente({
@@ -115,7 +118,10 @@ async function handleCrearFuente(): Promise<void> {
     nuevaFuente.url_base = ''
     await cargarTodo()
   } catch (error) {
-    showError(extractErrorMessage(error, 'No se pudo registrar la fuente.'))
+    const esValidacion = setFromError(error)
+    if (!esValidacion) {
+      showError(extractErrorMessage(error, 'No se pudo registrar la fuente.'))
+    }
   } finally {
     guardandoFuente.value = false
   }
@@ -406,14 +412,20 @@ onMounted(cargarTodo)
           v-model="nuevaFuente.nombre"
           label="Nombre del portal"
           placeholder="Ej. GetOnBoard Tech"
+          :maxlength="80"
+          :error="getError('nombre')"
           required
+          @input="clearField('nombre')"
         />
         <Input
           v-model="nuevaFuente.url_base"
           label="URL base a rastrear"
           type="url"
           placeholder="https://..."
+          :maxlength="255"
+          :error="getError('url_base')"
           required
+          @input="clearField('url_base')"
         >
           <template #prefix>
             <Globe class="w-4 h-4" />
@@ -425,7 +437,9 @@ onMounted(cargarTodo)
           type="number"
           min="15"
           max="10080"
+          :error="getError('frecuencia_minutos')"
           hint="Entre 15 minutos y 7 días (10080 minutos). Por defecto: 1440 (diario)."
+          @input="clearField('frecuencia_minutos')"
         />
       </form>
       <template #footer>

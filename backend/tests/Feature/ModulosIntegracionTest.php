@@ -238,4 +238,34 @@ class ModulosIntegracionTest extends TestCase
             ->assertOk()
             ->assertJsonStructure(['data']);
     }
+
+    public function test_afinidad_se_recalcula_cuando_cambian_habilidades_del_perfil(): void
+    {
+        $oferta = OfertaLaboral::with('habilidades')->firstOrFail();
+        $primeraSkill = $oferta->habilidades->firstOrFail();
+
+        $inicial = $this->postJson("/api/ofertas/{$oferta->id_oferta}/afinidad", [
+            'forzar_ia' => false,
+        ])->assertOk();
+
+        $porcentajeInicial = $inicial->json('data.porcentaje_afinidad');
+
+        $this->putJson('/api/perfil/habilidades', [
+            'habilidades' => [
+                [
+                    'id_habilidad' => $primeraSkill->id_habilidad,
+                    'nivel' => 'avanzado',
+                    'anios_experiencia' => 3.0,
+                ],
+            ],
+        ])->assertOk();
+
+        $recalculado = $this->postJson("/api/ofertas/{$oferta->id_oferta}/afinidad", [
+            'forzar_ia' => false,
+        ])->assertOk();
+
+        $this->assertGreaterThan($porcentajeInicial, $recalculado->json('data.porcentaje_afinidad'));
+        $this->assertContains($primeraSkill->nombre, $recalculado->json('data.habilidades_coincidentes'));
+        $this->assertNotContains($primeraSkill->nombre, $recalculado->json('data.habilidades_faltantes'));
+    }
 }

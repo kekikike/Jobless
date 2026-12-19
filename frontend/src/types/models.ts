@@ -65,12 +65,12 @@ export interface Perfil {
 
 export interface ProyectoPortafolio {
   id_proyecto: number
-  id_perfil: number
+  id_usuario: number
+  nombre: string
   titulo: string
   descripcion: string
   tecnologias: string[]
   url: string | null
-  repositorio_url: string | null
   created_at: string | null
 }
 

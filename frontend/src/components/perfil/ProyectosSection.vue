@@ -9,6 +9,7 @@ import {
   listarProyectos,
 } from '@/services/proyectoService'
 import { extractErrorMessage } from '@/services/api'
+import { useFormErrors } from '@/composables/useFormErrors'
 import { useToast } from '@/composables/useToast'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
@@ -21,6 +22,7 @@ import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal.vue'
 import Skeleton from '@/components/ui/Skeleton.vue'
 
 const { showSuccess, showError } = useToast()
+const { getError, setFromError, clearField, clearAll } = useFormErrors()
 
 const proyectos = ref<ProyectoPortafolio[]>([])
 const cargando = ref(false)
@@ -35,7 +37,6 @@ const form = reactive({
   descripcion: '',
   tecnologiasTexto: '',
   url: '',
-  repositorio_url: '',
 })
 
 async function cargar(): Promise<void> {
@@ -50,26 +51,27 @@ async function cargar(): Promise<void> {
 }
 
 function abrirNuevo(): void {
+  clearAll()
   editandoId.value = null
   form.titulo = ''
   form.descripcion = ''
   form.tecnologiasTexto = ''
   form.url = ''
-  form.repositorio_url = ''
   modalAbierto.value = true
 }
 
 function abrirEditar(proyecto: ProyectoPortafolio): void {
+  clearAll()
   editandoId.value = proyecto.id_proyecto
   form.titulo = proyecto.titulo
   form.descripcion = proyecto.descripcion
   form.tecnologiasTexto = (proyecto.tecnologias ?? []).join(', ')
   form.url = proyecto.url ?? ''
-  form.repositorio_url = proyecto.repositorio_url ?? ''
   modalAbierto.value = true
 }
 
 async function guardar(): Promise<void> {
+  clearAll()
   guardando.value = true
   try {
     const payload = {
@@ -80,7 +82,6 @@ async function guardar(): Promise<void> {
         .map((t) => t.trim())
         .filter(Boolean),
       url: form.url.trim() || null,
-      repositorio_url: form.repositorio_url.trim() || null,
     }
 
     if (editandoId.value) {
@@ -93,7 +94,10 @@ async function guardar(): Promise<void> {
     modalAbierto.value = false
     await cargar()
   } catch (error) {
-    showError(extractErrorMessage(error, 'No se pudo guardar el proyecto.'))
+    const esValidacion = setFromError(error)
+    if (!esValidacion) {
+      showError(extractErrorMessage(error, 'No se pudo guardar el proyecto.'))
+    }
   } finally {
     guardando.value = false
   }
@@ -202,25 +206,14 @@ onMounted(cargar)
           </div>
         </div>
 
-        <div class="flex items-center gap-3 pt-2 border-t border-border text-xs">
+        <div v-if="proyecto.url" class="flex items-center gap-3 pt-2 border-t border-border text-xs">
           <a
-            v-if="proyecto.url"
             :href="proyecto.url"
             target="_blank"
             rel="noopener noreferrer"
             class="inline-flex items-center gap-1 text-navy-800 hover:text-navy-950 hover:underline underline-offset-4 font-semibold"
           >
-            Demo
-            <ExternalLink class="w-3 h-3" aria-hidden="true" />
-          </a>
-          <a
-            v-if="proyecto.repositorio_url"
-            :href="proyecto.repositorio_url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 text-ink-600 hover:text-navy-900 hover:underline underline-offset-4"
-          >
-            Repositorio
+            Ver enlace del proyecto
             <ExternalLink class="w-3 h-3" aria-hidden="true" />
           </a>
         </div>
@@ -237,34 +230,37 @@ onMounted(cargar)
           v-model="form.titulo"
           label="Título del proyecto"
           placeholder="Ej. Plataforma E-commerce API"
+          :maxlength="120"
+          :error="getError('titulo') ?? getError('nombre')"
           required
+          @input="clearField('titulo'); clearField('nombre')"
         />
         <Textarea
           v-model="form.descripcion"
           label="Descripción"
           placeholder="Describe el problema resuelto, arquitectura e impacto."
           :rows="3"
+          :maxlength="2000"
+          :error="getError('descripcion')"
           required
+          @input="clearField('descripcion')"
         />
         <Input
           v-model="form.tecnologiasTexto"
           label="Tecnologías (separadas por coma)"
           placeholder="Laravel, Vue.js, TypeScript, MySQL, Docker"
+          :error="getError('tecnologias')"
+          @input="clearField('tecnologias')"
         />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input
-            v-model="form.url"
-            label="URL Demo (opcional)"
-            type="url"
-            placeholder="https://mi-proyecto.dev"
-          />
-          <Input
-            v-model="form.repositorio_url"
-            label="Repositorio Git (opcional)"
-            type="url"
-            placeholder="https://github.com/usuario/repo"
-          />
-        </div>
+        <Input
+          v-model="form.url"
+          label="URL del proyecto o repositorio (opcional)"
+          type="url"
+          placeholder="https://github.com/usuario/proyecto"
+          :maxlength="255"
+          :error="getError('url')"
+          @input="clearField('url')"
+        />
       </form>
       <template #footer>
         <Button variant="secondary" size="sm" @click="modalAbierto = false">Cancelar</Button>

@@ -123,25 +123,63 @@ class AnalisisIAService
 
         $proyectosSugeridos = $this->calcularYGuardarSugerencias($usuario, $oferta);
 
-        if ($existente && ! $forzarIA) {
-            return [
-                'id_afinidad' => $existente->id_afinidad,
-                'id_perfil' => $existente->id_perfil,
-                'id_oferta' => $existente->id_oferta,
-                'porcentaje_afinidad' => (int) round($existente->porcentaje),
-                'habilidades_coincidentes' => $coincidentes,
-                'habilidades_faltantes' => $existente->brechas->pluck('nombre')->values()->all(),
-                'proyectos_sugeridos' => $proyectosSugeridos,
-                'resumen_ia' => $existente->resumen_ia,
-                'usado_llm' => (bool) $existente->usado_llm,
-                'fecha_calculo' => $existente->fecha_calculo?->toIso8601String(),
-            ];
-        }
-
         $totalRequeridas = count($coincidentes) + count($faltantes);
         $porcentaje = $totalRequeridas > 0
             ? round((count($coincidentes) / $totalRequeridas) * 100, 2)
             : 50.0;
+
+        if ($existente && ! $forzarIA) {
+            $faltantesPrevios = $existente->brechas->pluck('nombre')->values()->all();
+            sort($faltantesPrevios);
+            $faltantesActuales = $faltantes;
+            sort($faltantesActuales);
+
+            $cambioPerfil = round((float) $existente->porcentaje, 2) !== $porcentaje
+                || $faltantesPrevios !== $faltantesActuales;
+
+            if (! $cambioPerfil) {
+                return [
+                    'id_afinidad' => $existente->id_afinidad,
+                    'id_perfil' => $existente->id_perfil,
+                    'id_oferta' => $existente->id_oferta,
+                    'porcentaje_afinidad' => (int) round($existente->porcentaje),
+                    'habilidades_coincidentes' => $coincidentes,
+                    'habilidades_faltantes' => $existente->brechas->pluck('nombre')->values()->all(),
+                    'proyectos_sugeridos' => $proyectosSugeridos,
+                    'resumen_ia' => $existente->resumen_ia,
+                    'usado_llm' => (bool) $existente->usado_llm,
+                    'fecha_calculo' => $existente->fecha_calculo?->toIso8601String(),
+                ];
+            }
+
+            $resumenActualizado = $existente->usado_llm
+                ? $existente->resumen_ia
+                : $this->generarResumenLocal((int) round($porcentaje), $coincidentes, $faltantes, $proyectosSugeridos);
+
+            $actualizado = $this->analisisRepository->guardarPorPerfilYOferta(
+                $perfil->id_perfil,
+                $oferta->id_oferta,
+                [
+                    'porcentaje' => $porcentaje,
+                    'resumen_ia' => $resumenActualizado,
+                    'usado_llm' => (bool) $existente->usado_llm,
+                ],
+                $brechasPivot
+            );
+
+            return [
+                'id_afinidad' => $actualizado->id_afinidad,
+                'id_perfil' => $actualizado->id_perfil,
+                'id_oferta' => $actualizado->id_oferta,
+                'porcentaje_afinidad' => (int) round($actualizado->porcentaje),
+                'habilidades_coincidentes' => $coincidentes,
+                'habilidades_faltantes' => $faltantes,
+                'proyectos_sugeridos' => $proyectosSugeridos,
+                'resumen_ia' => $actualizado->resumen_ia,
+                'usado_llm' => (bool) $actualizado->usado_llm,
+                'fecha_calculo' => $actualizado->fecha_calculo?->toIso8601String(),
+            ];
+        }
 
         $resumenIA = null;
         $usadoLLM = false;

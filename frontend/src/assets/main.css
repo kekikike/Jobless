@@ -156,11 +156,16 @@
   /* Selects e inputs compactos dentro de listas y tableros */
   .select-inline {
     height: 2rem;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     border-radius: var(--radius-sm);
     border: 1px solid var(--color-border-strong);
     background-color: var(--color-surface);
     padding: 0 0.5rem;
     font-size: 0.75rem;
+    line-height: 1.25;
     font-weight: 500;
     color: var(--color-ink-700);
     outline: none;

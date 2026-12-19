@@ -272,7 +272,7 @@ onMounted(cargarTablero)
             <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-border">
               <select
                 :value="item.estado"
-                class="select-inline max-w-[122px]"
+                class="select-inline min-w-0 flex-1"
                 aria-label="Cambiar etapa"
                 @change="
                   moverTarjeta(
