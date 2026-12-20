@@ -54,7 +54,8 @@ class IngestaController extends Controller
     public function ejecutarFuentes(Request $request): JsonResponse
     {
         $idFuente = $request->integer('id_fuente') ?: null;
-        $resumen = $this->ingestaService->ejecutarFuentes($idFuente);
+        $usarIA = $request->has('usar_ia') ? $request->boolean('usar_ia') : null;
+        $resumen = $this->ingestaService->ejecutarFuentes($idFuente, $usarIA);
 
         return response()->json([
             'message' => 'Proceso de ingesta finalizado.',

@@ -1,8 +1,15 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Check, Copy, Download, FileText, Pencil, Plus, Sparkles, Trash2 } from 'lucide-vue-next'
-import type { CartaPresentacion } from '@/types/models'
-import { actualizarCarta, crearCarta, eliminarCarta, listarCartas } from '@/services/cartaService'
+import type { CartaPresentacion, OfertaLaboral } from '@/types/models'
+import {
+  actualizarCarta,
+  crearCarta,
+  eliminarCarta,
+  generarCartaIA,
+  listarCartas,
+} from '@/services/cartaService'
+import { listarOfertas } from '@/services/ofertaService'
 import { extractErrorMessage } from '@/services/api'
 import { useFormErrors } from '@/composables/useFormErrors'
 import { useToast } from '@/composables/useToast'
@@ -10,6 +17,7 @@ import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Input from '@/components/ui/Input.vue'
+import Select from '@/components/ui/Select.vue'
 import Textarea from '@/components/ui/Textarea.vue'
 import Modal from '@/components/ui/Modal.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -30,6 +38,30 @@ let copiaTimeout: number | undefined
 
 const cartaAEliminar = ref<CartaPresentacion | null>(null)
 const eliminando = ref(false)
+
+const modalGenerarIA = ref(false)
+const generandoIA = ref(false)
+const ofertasDisponibles = ref<OfertaLaboral[]>([])
+const formIA = reactive<{
+  id_oferta: string
+  tono: 'profesional' | 'cercano' | 'directo'
+}>({
+  id_oferta: '',
+  tono: 'profesional',
+})
+
+const opcionesOfertas = computed(() =>
+  ofertasDisponibles.value.map((o) => ({
+    value: o.id_oferta,
+    label: `${o.titulo} — ${o.empresa}`,
+  })),
+)
+
+const opcionesTono = [
+  { value: 'profesional', label: 'Profesional' },
+  { value: 'cercano', label: 'Cercano' },
+  { value: 'directo', label: 'Directo' },
+]
 
 const form = reactive({
   titulo: '',
@@ -142,6 +174,46 @@ async function confirmarEliminar(): Promise<void> {
   }
 }
 
+async function abrirGenerarIA(): Promise<void> {
+  clearAll()
+  modalGenerarIA.value = true
+  if (ofertasDisponibles.value.length === 0) {
+    try {
+      const res = await listarOfertas({ page: 1 })
+      ofertasDisponibles.value = res.data
+    } catch {
+      ofertasDisponibles.value = []
+    }
+  }
+}
+
+async function handleGenerarConIA(): Promise<void> {
+  clearAll()
+  if (!formIA.id_oferta) {
+    showError('Selecciona una oferta laboral para generar la carta.')
+    return
+  }
+  generandoIA.value = true
+  try {
+    const res = await generarCartaIA(Number(formIA.id_oferta), formIA.tono)
+    if (res.data.generada_con_ia) {
+      showSuccess(res.message)
+    } else {
+      showError(res.message)
+    }
+    modalGenerarIA.value = false
+    formIA.id_oferta = ''
+    await cargar()
+  } catch (error) {
+    const esValidacion = setFromError(error)
+    if (!esValidacion) {
+      showError(extractErrorMessage(error, 'No se pudo generar la carta con IA.'))
+    }
+  } finally {
+    generandoIA.value = false
+  }
+}
+
 onMounted(cargar)
 onBeforeUnmount(() => window.clearTimeout(copiaTimeout))
 </script>
@@ -151,11 +223,15 @@ onBeforeUnmount(() => window.clearTimeout(copiaTimeout))
     <PageHeader
       eyebrow="Documentos"
       title="Cartas de presentación"
-      description="Administra, edita, copia o exporta las cartas generadas con IA para tus postulaciones (RF-15 y RF-17)."
+      description="Administra, edita, copia o exporta las cartas generadas con IA para tus postulaciones."
     >
-      <Button variant="accent" size="sm" @click="abrirNueva">
+      <Button variant="secondary" size="sm" @click="abrirNueva">
         <Plus class="w-4 h-4" aria-hidden="true" />
         Nueva carta manual
+      </Button>
+      <Button variant="accent" size="sm" @click="abrirGenerarIA">
+        <Sparkles class="w-4 h-4" aria-hidden="true" />
+        Generar con Gemini IA
       </Button>
     </PageHeader>
 
@@ -287,6 +363,38 @@ onBeforeUnmount(() => window.clearTimeout(copiaTimeout))
       <template #footer>
         <Button variant="secondary" size="sm" @click="modalAbierto = false">Cancelar</Button>
         <Button type="submit" form="form-carta" size="sm" :loading="guardando">Guardar</Button>
+      </template>
+    </Modal>
+
+    <Modal
+      :open="modalGenerarIA"
+      title="Generar carta personalizada con Gemini IA"
+      description="Redacta un borrador adaptado a tu perfil, portafolio y los requisitos de la vacante."
+      @close="modalGenerarIA = false"
+    >
+      <form id="form-carta-ia" class="space-y-4" @submit.prevent="handleGenerarConIA">
+        <Select
+          v-model="formIA.id_oferta"
+          label="Oferta laboral objetivo"
+          :options="opcionesOfertas"
+          placeholder="Selecciona una vacante"
+          :error="getError('id_oferta')"
+          required
+        />
+        <Select
+          v-model="formIA.tono"
+          label="Tono de redacción"
+          :options="opcionesTono"
+          :error="getError('tono')"
+          required
+        />
+      </form>
+      <template #footer>
+        <Button variant="secondary" size="sm" @click="modalGenerarIA = false">Cancelar</Button>
+        <Button type="submit" form="form-carta-ia" variant="accent" size="sm" :loading="generandoIA">
+          <Sparkles class="w-3.5 h-3.5" aria-hidden="true" />
+          Generar con IA
+        </Button>
       </template>
     </Modal>
 

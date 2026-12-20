@@ -125,7 +125,7 @@ onMounted(cargar)
   <Card
     eyebrow="Portafolio"
     title="Portafolio de proyectos"
-    description="Registra tus proyectos destacados para que la IA los recomiende según cada vacante (RF-04)."
+    description="Registra tus proyectos destacados para que la IA los recomiende según cada vacante."
   >
     <template #actions>
       <Button size="sm" @click="abrirNuevo">

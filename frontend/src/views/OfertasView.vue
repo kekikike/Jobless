@@ -23,7 +23,7 @@ import type {
   ModalidadOferta,
   OfertaLaboral,
 } from '@/types/models'
-import { analizarAfinidad, listarOfertas } from '@/services/ofertaService'
+import { analizarAfinidad, extraerSkillsOferta, listarOfertas } from '@/services/ofertaService'
 import { generarCartaIA, listarCartas } from '@/services/cartaService'
 import { crearPostulacion } from '@/services/postulacionService'
 import { habilidadService } from '@/services/habilidadService'
@@ -62,8 +62,16 @@ const totalOfertas = ref(0)
 const ofertaActiva = ref<OfertaLaboral | null>(null)
 const analisis = ref<AnalisisAfinidad | null>(null)
 const cargandoAnalisis = ref(false)
+const extrayendoSkills = ref(false)
 const generandoCarta = ref(false)
 const postulando = ref(false)
+const tonoCarta = ref<'profesional' | 'cercano' | 'directo'>('profesional')
+
+const opcionesTono = [
+  { value: 'profesional', label: 'Profesional' },
+  { value: 'cercano', label: 'Cercano' },
+  { value: 'directo', label: 'Directo' },
+]
 
 const etiquetasModalidad: Record<ModalidadOferta, string> = {
   remoto: 'Remoto',
@@ -167,12 +175,34 @@ async function ejecutarAnalisis(forzarIA: boolean): Promise<void> {
   }
 }
 
+async function handleExtraerSkillsIA(): Promise<void> {
+  if (!ofertaActiva.value) return
+  extrayendoSkills.value = true
+  try {
+    const actualizada = await extraerSkillsOferta(ofertaActiva.value.id_oferta, true)
+    ofertaActiva.value = actualizada
+    ofertas.value = ofertas.value.map((item) =>
+      item.id_oferta === actualizada.id_oferta ? actualizada : item,
+    )
+    showSuccess('Tecnologías de la oferta actualizadas.')
+    await ejecutarAnalisis(false)
+  } catch (error) {
+    showError(extractErrorMessage(error, 'No se pudieron extraer las tecnologías de la oferta.'))
+  } finally {
+    extrayendoSkills.value = false
+  }
+}
+
 async function handleGenerarCarta(): Promise<void> {
   if (!ofertaActiva.value) return
   generandoCarta.value = true
   try {
-    const res = await generarCartaIA(ofertaActiva.value.id_oferta, 'profesional')
-    showSuccess(res.message)
+    const res = await generarCartaIA(ofertaActiva.value.id_oferta, tonoCarta.value)
+    if (res.data.generada_con_ia) {
+      showSuccess(res.message)
+    } else {
+      showError(res.message)
+    }
     ofertaActiva.value = null
     await router.push({ name: 'cartas' })
   } catch (error) {
@@ -410,15 +440,26 @@ onMounted(async () => {
               </span>
               Análisis de afinidad y brechas (IA)
             </h4>
-            <Button
-              variant="secondary"
-              size="sm"
-              :loading="cargandoAnalisis"
-              @click="ejecutarAnalisis(true)"
-            >
-              <Sparkles class="w-3.5 h-3.5" aria-hidden="true" />
-              {{ analisis?.usado_llm ? 'Re-analizar con Gemini' : 'Enriquecer con Gemini' }}
-            </Button>
+            <div class="flex flex-wrap items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                :loading="extrayendoSkills"
+                @click="handleExtraerSkillsIA"
+              >
+                <Sparkles class="w-3.5 h-3.5" aria-hidden="true" />
+                Extraer skills IA
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                :loading="cargandoAnalisis"
+                @click="ejecutarAnalisis(true)"
+              >
+                <Sparkles class="w-3.5 h-3.5" aria-hidden="true" />
+                {{ analisis?.usado_llm ? 'Re-analizar con Gemini' : 'Enriquecer con Gemini' }}
+              </Button>
+            </div>
           </div>
 
           <Skeleton v-if="cargandoAnalisis && !analisis" :lines="3" />
@@ -443,6 +484,9 @@ onMounted(async () => {
                   <span class="text-sm font-semibold text-navy-950">Afinidad con tu CV</span>
                   <Badge :variant="tonoAfinidad" class="tabular-nums">
                     {{ analisis.porcentaje_afinidad }}%
+                  </Badge>
+                  <Badge :variant="analisis.usado_llm ? 'acid' : 'neutral'">
+                    {{ analisis.usado_llm ? 'Gemini IA' : 'Análisis local' }}
                   </Badge>
                 </div>
                 <p
@@ -520,9 +564,16 @@ onMounted(async () => {
           </div>
         </section>
 
-        <div v-if="cartasUsuario.length">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <Select
-            label="Vincular carta de presentación al postular (opcional — RF-19)"
+            label="Tono para generar carta con IA"
+            :model-value="tonoCarta"
+            :options="opcionesTono"
+            @update:model-value="tonoCarta = $event as 'profesional' | 'cercano' | 'directo'"
+          />
+          <Select
+            v-if="cartasUsuario.length"
+            label="Vincular carta al postular (opcional)"
             :model-value="cartaSeleccionada"
             :options="opcionesCartas"
             placeholder="Sin carta adjunta"

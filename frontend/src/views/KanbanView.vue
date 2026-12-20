@@ -162,7 +162,7 @@ onMounted(cargarTablero)
     <PageHeader
       eyebrow="Seguimiento"
       title="Tablero Kanban de postulaciones"
-      description="Arrastra y suelta tus postulaciones entre columnas o cambia su etapa para llevar el seguimiento (RF-20 y RF-21)."
+      description="Arrastra y suelta tus postulaciones entre columnas o cambia su etapa para llevar el seguimiento."
     >
       <Badge variant="navy" class="tabular-nums">
         {{ totalPostulaciones }} {{ totalPostulaciones === 1 ? 'postulación' : 'postulaciones' }}

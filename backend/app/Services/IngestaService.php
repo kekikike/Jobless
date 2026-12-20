@@ -124,11 +124,13 @@ class IngestaService
      *
      * @return array{procesadas: int, creadas: int, duplicadas: int, errores: int}
      */
-    public function ejecutarFuentes(?int $idFuente = null): array
+    public function ejecutarFuentes(?int $idFuente = null, ?bool $usarIA = null): array
     {
         $fuentes = $idFuente
             ? collect([$this->fuenteRepository->buscarPorId($idFuente)])->filter()
             : $this->fuenteRepository->listarActivas();
+
+        $activarIA = $usarIA ?? filled(config('services.gemini.key'));
 
         $resumen = [
             'procesadas' => 0,
@@ -140,7 +142,7 @@ class IngestaService
         foreach ($fuentes as $fuente) {
             $resumen['procesadas']++;
             try {
-                $resultado = $this->ingerirUrl($fuente->url_base, $fuente, false);
+                $resultado = $this->ingerirUrl($fuente->url_base, $fuente, $activarIA);
                 if ($resultado['estado'] === 'creada') {
                     $resumen['creadas']++;
                 } else {

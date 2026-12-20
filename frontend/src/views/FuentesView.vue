@@ -46,7 +46,7 @@ const fuenteAEliminar = ref<FuentePortal | null>(null)
 const eliminandoFuente = ref(false)
 
 const urlDirecta = ref('')
-const usarIAEnUrl = ref(false)
+const usarIAEnUrl = ref(true)
 
 const nuevaFuente = reactive({
   nombre: '',
@@ -91,9 +91,12 @@ async function handleEjecutarFuentes(idFuente?: number): Promise<void> {
   ejecutandoLote.value = true
   try {
     const res = await ejecutarFuentes(idFuente)
-    showSuccess(
-      `Ingesta completada: ${res.creadas} creadas, ${res.duplicadas} duplicadas, ${res.errores} errores.`,
-    )
+    const resumenTexto = `Ingesta completada: ${res.creadas} creadas, ${res.duplicadas} duplicadas, ${res.errores} errores.`
+    if (res.errores > 0) {
+      showError(`${resumenTexto} Revisa el panel de Monitoreo abajo.`)
+    } else {
+      showSuccess(resumenTexto)
+    }
     await cargarTodo()
   } catch (error) {
     showError(extractErrorMessage(error, 'No se pudo ejecutar la ingesta programada.'))
@@ -179,7 +182,7 @@ onMounted(cargarTodo)
     <PageHeader
       eyebrow="Ingesta y monitoreo"
       title="Fuentes, Firecrawl y Monitoreo"
-      description="Administra portales de empleo, rastrea vacantes en tiempo real con Firecrawl y supervisa errores (RF-05 a RF-10)."
+      description="Administra portales de empleo, rastrea vacantes en tiempo real con Firecrawl y supervisa errores."
     >
       <Button
         variant="secondary"
@@ -359,7 +362,7 @@ onMounted(cargarTodo)
 
       <Card
         eyebrow="Tolerancia a fallos"
-        title="Monitoreo y tolerancia a fallos (RF-10)"
+        title="Monitoreo y tolerancia a fallos"
         description="Registro reciente de errores de scraping o límites de API."
       >
         <div

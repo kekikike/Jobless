@@ -58,7 +58,7 @@ class GeminiAdapter implements AIProviderInterface
     {
         $apiKey = (string) config('services.gemini.key');
         $baseUrl = rtrim((string) config('services.gemini.url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
-        $model = (string) config('services.gemini.model', 'gemini-2.0-flash');
+        $model = (string) config('services.gemini.model', 'gemini-3.5-flash-lite');
         $timeout = (int) config('services.gemini.timeout', 30);
 
         if ($apiKey === '') {

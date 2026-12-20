@@ -60,11 +60,28 @@ class AnalisisIAService
 
                 if (is_array($sugeridas)) {
                     $mapaCatalogo = $catalogo->keyBy(fn (Habilidad $h) => mb_strtolower($h->nombre));
+                    $aliases = [
+                        'vue' => 'vue.js',
+                        'vuejs' => 'vue.js',
+                        'node' => 'node.js',
+                        'nodejs' => 'node.js',
+                        'express' => 'express.js',
+                        'tailwind' => 'tailwind css',
+                        'tailwindcss' => 'tailwind css',
+                        'postgres' => 'postgresql',
+                        'gcp' => 'google cloud platform',
+                        'azure' => 'microsoft azure',
+                        'dotnet' => '.net core',
+                        '.net' => '.net core',
+                        'html' => 'html5',
+                        'css' => 'css3',
+                    ];
                     foreach ($sugeridas as $nombreSkill) {
                         if (! is_string($nombreSkill)) {
                             continue;
                         }
                         $clave = mb_strtolower(trim($nombreSkill));
+                        $clave = $aliases[$clave] ?? $clave;
                         if (isset($mapaCatalogo[$clave])) {
                             $detectadas[$mapaCatalogo[$clave]->id_habilidad] = ['obligatoria' => true];
                         }
@@ -183,8 +200,9 @@ class AnalisisIAService
 
         $resumenIA = null;
         $usadoLLM = false;
+        $debeUsarLLM = $forzarIA || (! $existente && filled(config('services.gemini.key')));
 
-        if ($forzarIA) {
+        if ($debeUsarLLM) {
             try {
                 $prompt = sprintf(
                     "Eres un asesor de carrera tech conciso. En máximo 3 frases en español, da una recomendación práctica para postular a \"%s\" en \"%s\".\nAfinidad: %.0f%%.\nSkills que cumple: %s.\nBrechas: %s.\nProyectos sugeridos: %s.",

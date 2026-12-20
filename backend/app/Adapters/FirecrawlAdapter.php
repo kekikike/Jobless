@@ -11,7 +11,7 @@ class FirecrawlAdapter implements ScraperInterface
     public function scrape(string $url, array $opciones = []): array
     {
         $apiKey = (string) config('services.firecrawl.key');
-        $baseUrl = rtrim((string) config('services.firecrawl.url', 'https://api.firecrawl.dev/v1'), '/');
+        $baseUrl = rtrim((string) config('services.firecrawl.url', 'https://api.firecrawl.dev/v2'), '/');
         $timeout = (int) config('services.firecrawl.timeout', 30);
 
         if ($apiKey === '') {

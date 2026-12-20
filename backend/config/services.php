@@ -36,7 +36,7 @@ return [
     ],
 
     'firecrawl' => [
-        'url' => env('FIRECRAWL_API_URL', 'https://api.firecrawl.dev/v1'),
+        'url' => env('FIRECRAWL_API_URL', 'https://api.firecrawl.dev/v2'),
         'key' => env('FIRECRAWL_API_KEY'),
         'timeout' => (int) env('FIRECRAWL_TIMEOUT', 30),
     ],
@@ -44,7 +44,7 @@ return [
     'gemini' => [
         'url' => env('GEMINI_API_URL', 'https://generativelanguage.googleapis.com/v1beta'),
         'key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-2.0-flash'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
         'timeout' => (int) env('GEMINI_TIMEOUT', 30),
     ],
 

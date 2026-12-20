@@ -112,7 +112,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <!-- KPIs principales (RF-24) -->
+    <!-- KPIs principales -->
     <section v-if="dashboard" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <StatCard
         label="Ofertas vigentes"
@@ -157,7 +157,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <!-- Gráficos del mercado: Stacks más demandados (RF-12, RF-22) y Modalidades (RF-23) -->
+    <!-- Gráficos del mercado: Stacks más demandados y Modalidades -->
     <div v-if="cargandoDashboard && !dashboard" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <Card class="lg:col-span-2"><Skeleton :lines="5" /></Card>
       <Card><Skeleton :lines="4" /></Card>
@@ -167,7 +167,7 @@ onMounted(async () => {
       <Card
         class="lg:col-span-2"
         eyebrow="Mercado"
-        title="Ranking de tecnologías más demandadas (RF-12 / RF-22)"
+        title="Ranking de tecnologías más demandadas"
         description="Consolidado en tiempo real desde las ofertas laborales vigentes."
       >
         <div
@@ -216,7 +216,7 @@ onMounted(async () => {
 
       <Card
         eyebrow="Modalidades"
-        title="Distribución por modalidad (RF-23)"
+        title="Distribución por modalidad"
         description="Proporción de vacantes remotas, híbridas, locales y freelance."
       >
         <div class="space-y-4">
