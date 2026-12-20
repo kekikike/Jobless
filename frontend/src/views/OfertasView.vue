@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, type Component } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref, watch, type Component } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -44,6 +44,7 @@ import ProgressRing from '@/components/ui/ProgressRing.vue'
 import AnimatedNumber from '@/components/ui/AnimatedNumber.vue'
 import Pagination from '@/components/ui/Pagination.vue'
 
+const route = useRoute()
 const router = useRouter()
 const { showSuccess, showError } = useToast()
 
@@ -231,7 +232,21 @@ async function handlePostular(): Promise<void> {
   }
 }
 
+watch(
+  () => route.query.buscar,
+  (nuevoBuscar) => {
+    const termino = typeof nuevoBuscar === 'string' ? nuevoBuscar : ''
+    if (termino !== buscar.value) {
+      buscar.value = termino
+      void cargarOfertas(1)
+    }
+  },
+)
+
 onMounted(async () => {
+  if (typeof route.query.buscar === 'string') {
+    buscar.value = route.query.buscar
+  }
   await Promise.all([
     cargarOfertas(1),
     habilidadService

@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 import { usePerfilStore } from '@/stores/perfil'
 import { useToast } from '@/composables/useToast'
 import AppHeader from '@/components/layout/AppHeader.vue'
+import ChatbotWidget from '@/components/chatbot/ChatbotWidget.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -44,5 +45,7 @@ async function handleLogout(): Promise<void> {
         </Transition>
       </RouterView>
     </main>
+
+    <ChatbotWidget />
   </div>
 </template>

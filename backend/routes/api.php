@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AnalisisIAController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CartaController;
+use App\Http\Controllers\Api\ChatbotController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EnlaceController;
 use App\Http\Controllers\Api\ExperienciaController;
@@ -90,4 +91,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/kanban', [PostulacionController::class, 'kanban']);
 
     Route::get('/dashboard', [DashboardController::class, 'index']);
+
+    // Asistente tradicional de búsqueda de empleo (sin LLM)
+    Route::post('/chatbot/mensaje', [ChatbotController::class, 'mensaje']);
 });
