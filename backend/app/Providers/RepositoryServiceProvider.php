@@ -13,6 +13,7 @@ use App\Repositories\Contracts\ExperienciaRepositoryInterface;
 use App\Repositories\Contracts\FormacionRepositoryInterface;
 use App\Repositories\Contracts\FuentePortalRepositoryInterface;
 use App\Repositories\Contracts\HabilidadRepositoryInterface;
+use App\Repositories\Contracts\IdiomaRepositoryInterface;
 use App\Repositories\Contracts\OfertaLaboralRepositoryInterface;
 use App\Repositories\Contracts\PerfilRepositoryInterface;
 use App\Repositories\Contracts\PostulacionRepositoryInterface;
@@ -27,6 +28,7 @@ use App\Repositories\Eloquent\EloquentExperienciaRepository;
 use App\Repositories\Eloquent\EloquentFormacionRepository;
 use App\Repositories\Eloquent\EloquentFuentePortalRepository;
 use App\Repositories\Eloquent\EloquentHabilidadRepository;
+use App\Repositories\Eloquent\EloquentIdiomaRepository;
 use App\Repositories\Eloquent\EloquentOfertaLaboralRepository;
 use App\Repositories\Eloquent\EloquentPerfilRepository;
 use App\Repositories\Eloquent\EloquentPostulacionRepository;
@@ -48,6 +50,7 @@ class RepositoryServiceProvider extends ServiceProvider
         $this->app->bind(FormacionRepositoryInterface::class, EloquentFormacionRepository::class);
         $this->app->bind(ExperienciaRepositoryInterface::class, EloquentExperienciaRepository::class);
         $this->app->bind(HabilidadRepositoryInterface::class, EloquentHabilidadRepository::class);
+        $this->app->bind(IdiomaRepositoryInterface::class, EloquentIdiomaRepository::class);
 
         // Repositories — Módulos 2 a 5
         $this->app->bind(ProyectoPortafolioRepositoryInterface::class, EloquentProyectoPortafolioRepository::class);

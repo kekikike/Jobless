@@ -3,6 +3,7 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\FuentePortal;
+use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Collection;
 
 interface FuentePortalRepositoryInterface
@@ -11,7 +12,10 @@ interface FuentePortalRepositoryInterface
     public function listarTodas(): Collection;
 
     /** @return Collection<int, FuentePortal> */
-    public function listarActivas(): Collection;
+    public function listarParaUsuario(Usuario $usuario): Collection;
+
+    /** @return Collection<int, FuentePortal> */
+    public function listarActivas(?Usuario $usuario = null): Collection;
 
     public function buscarPorId(int $idFuente): ?FuentePortal;
 

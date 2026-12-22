@@ -5,10 +5,12 @@ namespace App\Providers;
 use App\Models\EnlaceProfesional;
 use App\Models\Experiencia;
 use App\Models\Formacion;
+use App\Models\FuentePortal;
 use App\Models\Perfil;
 use App\Policies\EnlaceProfesionalPolicy;
 use App\Policies\ExperienciaPolicy;
 use App\Policies\FormacionPolicy;
+use App\Policies\FuentePortalPolicy;
 use App\Policies\PerfilPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -29,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(EnlaceProfesional::class, EnlaceProfesionalPolicy::class);
         Gate::policy(Formacion::class, FormacionPolicy::class);
         Gate::policy(Experiencia::class, ExperienciaPolicy::class);
+        Gate::policy(FuentePortal::class, FuentePortalPolicy::class);
 
         RateLimiter::for('auth', function (Request $request) {
             $clave = mb_strtolower((string) $request->input('nombre_usuario')).'|'.$request->ip();

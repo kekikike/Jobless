@@ -4,10 +4,16 @@ namespace Tests\Feature;
 
 use App\Adapters\Contracts\AIProviderInterface;
 use App\Adapters\Contracts\ScraperInterface;
+use App\Models\Empresa;
+use App\Models\FuentePortal;
+use App\Models\Habilidad;
+use App\Models\Modalidad;
 use App\Models\OfertaLaboral;
+use App\Models\Rol;
 use App\Models\Usuario;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -22,7 +28,35 @@ class ModulosIntegracionTest extends TestCase
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
         $this->usuario = Usuario::where('nombre_usuario', 'lucia')->firstOrFail();
+        $this->crearOfertaDePrueba();
         Sanctum::actingAs($this->usuario);
+    }
+
+    private function crearOfertaDePrueba(): OfertaLaboral
+    {
+        $empresa = Empresa::firstOrCreate(['nombre' => 'AndesCloud Technologies']);
+        $modalidad = Modalidad::firstOrCreate(['nombre' => 'remoto']);
+
+        $oferta = OfertaLaboral::create([
+            'id_empresa' => $empresa->id_empresa,
+            'id_modalidad' => $modalidad->id_modalidad,
+            'titulo' => 'Desarrollador Full Stack Laravel + Vue 3',
+            'descripcion' => 'Buscamos desarrollador con Laravel, Vue.js, MySQL y Docker.',
+            'idioma' => 'es',
+            'salario_min' => 2200,
+            'salario_max' => 3000,
+            'moneda' => 'USD',
+            'fecha_publicacion' => now()->toDateString(),
+            'fecha_extraccion' => now(),
+            'url_origen' => 'https://remoteok.com/jobs/andescloud-laravel-vue',
+            'hash_unico' => hash('sha256', 'andescloud-laravel-vue-test'),
+            'vigente' => true,
+        ]);
+
+        $skills = Habilidad::whereIn('nombre', ['PHP', 'Laravel', 'Vue.js', 'MySQL', 'Docker'])->pluck('id_habilidad');
+        $oferta->habilidades()->sync($skills);
+
+        return $oferta;
     }
 
     public function test_crud_portafolio_proyectos(): void
@@ -277,5 +311,78 @@ class ModulosIntegracionTest extends TestCase
         $this->assertGreaterThan($porcentajeInicial, $recalculado->json('data.porcentaje_afinidad'));
         $this->assertContains($primeraSkill->nombre, $recalculado->json('data.habilidades_coincidentes'));
         $this->assertNotContains($primeraSkill->nombre, $recalculado->json('data.habilidades_faltantes'));
+    }
+
+    public function test_postulante_no_puede_eliminar_fuentes_base_pero_si_sus_fuentes_extras(): void
+    {
+        $fuenteBase = FuentePortal::whereNull('id_usuario')->firstOrFail();
+
+        // Postulante (lucia) ve fuentes base sin permiso de eliminar/editar
+        $this->getJson('/api/fuentes')
+            ->assertOk()
+            ->assertJsonFragment([
+                'id_fuente' => $fuenteBase->id_fuente,
+                'es_base' => true,
+                'puede_editar' => false,
+                'puede_eliminar' => false,
+            ]);
+
+        // Postulante NO puede editar ni eliminar una fuente base del catálogo
+        $this->putJson("/api/fuentes/{$fuenteBase->id_fuente}", ['activa' => false])
+            ->assertForbidden();
+        $this->deleteJson("/api/fuentes/{$fuenteBase->id_fuente}")
+            ->assertForbidden();
+
+        // Postulante SÍ puede agregar una fuente extra y editarla/eliminarla
+        $extra = $this->postJson('/api/fuentes', [
+            'nombre' => 'Mi Bolsa Extra',
+            'url_base' => 'https://mi-bolsa-extra.test/jobs',
+            'frecuencia_minutos' => 720,
+        ])->assertCreated()
+            ->assertJsonPath('data.es_base', false)
+            ->assertJsonPath('data.puede_editar', true)
+            ->assertJsonPath('data.puede_eliminar', true);
+
+        $idExtra = $extra->json('data.id_fuente');
+
+        $this->putJson("/api/fuentes/{$idExtra}", ['activa' => false])
+            ->assertOk()
+            ->assertJsonPath('data.activa', false);
+
+        // Otro postulante no puede ver ni eliminar la fuente extra de lucia
+        $rolPostulante = Rol::where('nombre', 'postulante')->firstOrFail();
+        $otroPostulante = Usuario::create([
+            'id_rol' => $rolPostulante->id_rol,
+            'nombre_usuario' => 'otro_post',
+            'nombre' => 'Otro',
+            'apellido' => 'Postulante',
+            'email' => 'otro@ejemplo.com',
+            'password_hash' => Hash::make('Clave1234'),
+            'activo' => true,
+        ]);
+
+        Sanctum::actingAs($otroPostulante);
+        $this->getJson('/api/fuentes')
+            ->assertOk()
+            ->assertJsonMissing(['id_fuente' => $idExtra]);
+        $this->deleteJson("/api/fuentes/{$idExtra}")
+            ->assertForbidden();
+
+        // Lucia elimina su propia fuente extra correctamente
+        Sanctum::actingAs($this->usuario);
+        $this->deleteJson("/api/fuentes/{$idExtra}")
+            ->assertOk();
+        $this->assertDatabaseMissing('fuentes_portales', ['id_fuente' => $idExtra]);
+
+        // Admin (favio) SÍ puede editar y eliminar fuentes base del catálogo
+        $admin = Usuario::where('nombre_usuario', 'favio')->firstOrFail();
+        Sanctum::actingAs($admin);
+
+        $this->putJson("/api/fuentes/{$fuenteBase->id_fuente}", ['activa' => false])
+            ->assertOk()
+            ->assertJsonPath('data.puede_eliminar', true);
+
+        $this->deleteJson("/api/fuentes/{$fuenteBase->id_fuente}")
+            ->assertOk();
     }
 }

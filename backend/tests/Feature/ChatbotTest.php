@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Empresa;
 use App\Models\Habilidad;
+use App\Models\Modalidad;
+use App\Models\OfertaLaboral;
 use App\Models\Usuario;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,6 +20,49 @@ class ChatbotTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
+        $this->crearOfertasDePrueba();
+    }
+
+    private function crearOfertasDePrueba(): void
+    {
+        $empresa1 = Empresa::firstOrCreate(['nombre' => 'AndesCloud']);
+        $empresa2 = Empresa::firstOrCreate(['nombre' => 'DataSense']);
+        $remoto = Modalidad::firstOrCreate(['nombre' => 'remoto']);
+        $hibrido = Modalidad::firstOrCreate(['nombre' => 'hibrido']);
+
+        $o1 = OfertaLaboral::create([
+            'id_empresa' => $empresa1->id_empresa,
+            'id_modalidad' => $remoto->id_modalidad,
+            'titulo' => 'Full Stack Laravel + Vue',
+            'descripcion' => 'Desarrollo con Laravel, Vue.js y MySQL.',
+            'idioma' => 'es',
+            'salario_min' => 2500,
+            'salario_max' => 3500,
+            'moneda' => 'USD',
+            'fecha_publicacion' => now()->toDateString(),
+            'fecha_extraccion' => now(),
+            'url_origen' => 'https://remoteok.com/jobs/chatbot-laravel',
+            'hash_unico' => hash('sha256', 'chatbot-laravel'),
+            'vigente' => true,
+        ]);
+        $o1->habilidades()->sync(Habilidad::whereIn('nombre', ['Laravel', 'Vue.js', 'MySQL'])->pluck('id_habilidad'));
+
+        $o2 = OfertaLaboral::create([
+            'id_empresa' => $empresa2->id_empresa,
+            'id_modalidad' => $hibrido->id_modalidad,
+            'titulo' => 'Python Backend Developer',
+            'descripcion' => 'Servicios en Python, PostgreSQL y Docker.',
+            'idioma' => 'es',
+            'salario_min' => 2000,
+            'salario_max' => 2800,
+            'moneda' => 'USD',
+            'fecha_publicacion' => now()->toDateString(),
+            'fecha_extraccion' => now(),
+            'url_origen' => 'https://trabajopolis.bo/jobs/chatbot-python',
+            'hash_unico' => hash('sha256', 'chatbot-python'),
+            'vigente' => true,
+        ]);
+        $o2->habilidades()->sync(Habilidad::whereIn('nombre', ['Python', 'PostgreSQL', 'Docker'])->pluck('id_habilidad'));
     }
 
     public function test_chatbot_requiere_autenticacion_y_valida_mensaje(): void

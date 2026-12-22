@@ -8,6 +8,7 @@ use App\Http\Resources\FuentePortalResource;
 use App\Models\FuentePortal;
 use App\Services\FuentePortalService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class FuentePortalController extends Controller
 {
@@ -15,16 +16,18 @@ class FuentePortalController extends Controller
         private readonly FuentePortalService $fuenteService,
     ) {}
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => FuentePortalResource::collection($this->fuenteService->listarTodas()),
+            'data' => FuentePortalResource::collection(
+                $this->fuenteService->listarParaUsuario($request->user())
+            ),
         ]);
     }
 
     public function store(FuentePortalRequest $request): JsonResponse
     {
-        $fuente = $this->fuenteService->crear($request->validated());
+        $fuente = $this->fuenteService->crear($request->user(), $request->validated());
 
         return response()->json([
             'message' => 'Fuente registrada correctamente.',
@@ -34,7 +37,7 @@ class FuentePortalController extends Controller
 
     public function update(FuentePortalRequest $request, FuentePortal $fuente): JsonResponse
     {
-        $actualizada = $this->fuenteService->actualizar($fuente, $request->validated());
+        $actualizada = $this->fuenteService->actualizar($request->user(), $fuente, $request->validated());
 
         return response()->json([
             'message' => 'Fuente actualizada correctamente.',
@@ -42,9 +45,9 @@ class FuentePortalController extends Controller
         ]);
     }
 
-    public function destroy(FuentePortal $fuente): JsonResponse
+    public function destroy(Request $request, FuentePortal $fuente): JsonResponse
     {
-        $this->fuenteService->eliminar($fuente);
+        $this->fuenteService->eliminar($request->user(), $fuente);
 
         return response()->json([
             'message' => 'Fuente eliminada correctamente.',

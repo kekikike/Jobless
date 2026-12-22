@@ -52,6 +52,10 @@ class PerfilController extends Controller
                     'nivel' => $h->pivot->nivel,
                     'anios_experiencia' => (float) $h->pivot->anios_experiencia,
                 ])->values(),
+                'idiomas' => $perfil->idiomas->map(fn ($i) => [
+                    'nombre' => $i->nombre,
+                    'nivel' => $i->pivot->nivel,
+                ])->values(),
                 'experiencias' => $perfil->experiencias->map(fn ($e) => [
                     'empresa' => $e->empresa,
                     'cargo' => $e->cargo,

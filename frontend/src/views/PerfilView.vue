@@ -16,6 +16,7 @@ import EnlacesSection from '@/components/perfil/EnlacesSection.vue'
 import FormacionesSection from '@/components/perfil/FormacionesSection.vue'
 import ExperienciasSection from '@/components/perfil/ExperienciasSection.vue'
 import HabilidadesSection from '@/components/perfil/HabilidadesSection.vue'
+import IdiomasSection from '@/components/perfil/IdiomasSection.vue'
 import ProyectosSection from '@/components/perfil/ProyectosSection.vue'
 
 const perfilStore = usePerfilStore()
@@ -28,6 +29,7 @@ const secciones = [
   { id: 'formacion', label: 'Formación' },
   { id: 'experiencia', label: 'Experiencia' },
   { id: 'habilidades', label: 'Habilidades' },
+  { id: 'idiomas', label: 'Idiomas' },
   { id: 'portafolio', label: 'Portafolio' },
 ]
 
@@ -75,7 +77,11 @@ function actualizarSeccionActiva(): void {
 onMounted(async () => {
   window.addEventListener('scroll', actualizarSeccionActiva, { passive: true })
   try {
-    await Promise.all([perfilStore.cargarPerfil(), perfilStore.cargarCatalogoHabilidades()])
+    await Promise.all([
+      perfilStore.cargarPerfil(),
+      perfilStore.cargarCatalogoHabilidades(),
+      perfilStore.cargarCatalogoIdiomas(),
+    ])
   } catch (error) {
     showError(extractErrorMessage(error, 'No se pudo cargar tu perfil profesional.'))
   } finally {
@@ -202,7 +208,10 @@ onBeforeUnmount(() => {
       <div id="habilidades" class="scroll-mt-36 section-reveal" style="animation-delay: 160ms">
         <HabilidadesSection />
       </div>
-      <div id="portafolio" class="scroll-mt-36 section-reveal" style="animation-delay: 200ms">
+      <div id="idiomas" class="scroll-mt-36 section-reveal" style="animation-delay: 200ms">
+        <IdiomasSection />
+      </div>
+      <div id="portafolio" class="scroll-mt-36 section-reveal" style="animation-delay: 240ms">
         <ProyectosSection />
       </div>
     </div>

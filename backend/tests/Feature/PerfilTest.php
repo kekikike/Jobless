@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Habilidad;
+use App\Models\Idioma;
 use Database\Seeders\HabilidadSeeder;
+use Database\Seeders\IdiomaSeeder;
 use Database\Seeders\RolSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -15,7 +17,7 @@ class PerfilTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed([RolSeeder::class, HabilidadSeeder::class]);
+        $this->seed([RolSeeder::class, HabilidadSeeder::class, IdiomaSeeder::class]);
     }
 
     private function registrarUsuario(string $nombreUsuario = 'usuario1'): array
@@ -268,5 +270,66 @@ class PerfilTest extends TestCase
             'id_habilidad' => $php->id_habilidad,
             'nivel' => 'avanzado',
         ]);
+    }
+
+    public function test_sincronizar_idiomas_sin_duplicados_y_catalogo(): void
+    {
+        $user = $this->registrarUsuario();
+
+        $this->withToken($user['token'])
+            ->getJson('/api/idiomas?buscar=Ingl')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.nombre', 'Inglés');
+
+        $espanol = Idioma::where('nombre', 'Español')->firstOrFail();
+        $ingles = Idioma::where('nombre', 'Inglés')->firstOrFail();
+
+        // Rechaza duplicados
+        $this->withToken($user['token'])
+            ->putJson('/api/perfil/idiomas', [
+                'idiomas' => [
+                    ['id_idioma' => $ingles->id_idioma, 'nivel' => 'avanzado'],
+                    ['id_idioma' => $ingles->id_idioma, 'nivel' => 'basico'],
+                ],
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['idiomas.0.id_idioma', 'idiomas.1.id_idioma']);
+
+        // Rechaza nivel inválido
+        $this->withToken($user['token'])
+            ->putJson('/api/perfil/idiomas', [
+                'idiomas' => [
+                    ['id_idioma' => $ingles->id_idioma, 'nivel' => 'experto'],
+                ],
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['idiomas.0.nivel']);
+
+        // Sincroniza correctamente y persiste en perfil y CV
+        $this->withToken($user['token'])
+            ->putJson('/api/perfil/idiomas', [
+                'idiomas' => [
+                    ['id_idioma' => $espanol->id_idioma, 'nivel' => 'nativo'],
+                    ['id_idioma' => $ingles->id_idioma, 'nivel' => 'intermedio'],
+                ],
+            ])
+            ->assertStatus(200)
+            ->assertJsonCount(2, 'data.idiomas');
+
+        $this->assertDatabaseHas('idioma_perfil', [
+            'id_perfil' => $user['id_perfil'],
+            'id_idioma' => $espanol->id_idioma,
+            'nivel' => 'nativo',
+        ]);
+
+        $this->withToken($user['token'])
+            ->getJson('/api/perfil')
+            ->assertStatus(200)
+            ->assertJsonCount(2, 'data.idiomas');
+
+        $this->withToken($user['token'])
+            ->getJson('/api/perfil/exportar-cv')
+            ->assertStatus(200)
+            ->assertJsonCount(2, 'data.idiomas');
     }
 }

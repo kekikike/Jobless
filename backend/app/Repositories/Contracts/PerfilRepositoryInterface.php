@@ -24,4 +24,9 @@ interface PerfilRepositoryInterface
      * @param  array<int, array{nivel: string, anios_experiencia: float|int|string}>  $habilidadesPivot
      */
     public function sincronizarHabilidades(Perfil $perfil, array $habilidadesPivot): Perfil;
+
+    /**
+     * @param  array<int, array{nivel: string}>  $idiomasPivot
+     */
+    public function sincronizarIdiomas(Perfil $perfil, array $idiomasPivot): Perfil;
 }

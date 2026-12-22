@@ -280,6 +280,9 @@ onMounted(cargarTodo)
             <div class="space-y-1 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <p class="text-sm font-semibold text-navy-950">{{ fuente.nombre }}</p>
+                <Badge :variant="fuente.es_base ? 'neutral' : 'acid'">
+                  {{ fuente.es_base ? 'Catálogo base' : 'Extra personal' }}
+                </Badge>
                 <Badge :variant="fuente.activa ? 'success' : 'neutral'" dot :pulse="fuente.activa">
                   {{ fuente.activa ? 'Activa' : 'Pausada' }}
                 </Badge>
@@ -299,6 +302,7 @@ onMounted(cargarTodo)
               {{ (fuente.ofertas_count ?? 0) === 1 ? 'oferta' : 'ofertas' }}
             </Badge>
             <ToggleSwitch
+              v-if="fuente.puede_editar"
               :model-value="fuente.activa"
               :label="`${fuente.activa ? 'Pausar' : 'Activar'} fuente ${fuente.nombre}`"
               @update:model-value="handleToggleFuente(fuente)"
@@ -313,6 +317,7 @@ onMounted(cargarTodo)
               Rastrear
             </Button>
             <Button
+              v-if="fuente.puede_eliminar"
               variant="ghost"
               size="sm"
               class="text-danger-text hover:bg-danger-bg hover:text-danger-text"

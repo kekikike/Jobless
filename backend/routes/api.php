@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ExperienciaController;
 use App\Http\Controllers\Api\FormacionController;
 use App\Http\Controllers\Api\FuentePortalController;
 use App\Http\Controllers\Api\HabilidadController;
+use App\Http\Controllers\Api\IdiomaController;
 use App\Http\Controllers\Api\IngestaController;
 use App\Http\Controllers\Api\OfertaController;
 use App\Http\Controllers\Api\PerfilController;
@@ -51,6 +52,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/habilidades', [HabilidadController::class, 'index']);
     Route::put('/perfil/habilidades', [HabilidadController::class, 'sincronizar']);
+
+    Route::get('/idiomas', [IdiomaController::class, 'index']);
+    Route::put('/perfil/idiomas', [IdiomaController::class, 'sincronizar']);
 
     // RF-04: Portafolio de Proyectos
     Route::get('/perfil/proyectos', [ProyectoPortafolioController::class, 'index']);

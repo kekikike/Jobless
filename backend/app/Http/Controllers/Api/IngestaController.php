@@ -13,6 +13,7 @@ use App\Repositories\Contracts\RegistroErrorRepositoryInterface;
 use App\Services\IngestaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Throwable;
 
 class IngestaController extends Controller
@@ -29,6 +30,10 @@ class IngestaController extends Controller
         $fuente = ! empty($datos['id_fuente'])
             ? $this->fuenteRepository->buscarPorId((int) $datos['id_fuente'])
             : null;
+
+        if ($fuente !== null) {
+            Gate::forUser($request->user())->authorize('view', $fuente);
+        }
 
         try {
             $resultado = $this->ingestaService->ingerirUrl(
@@ -55,7 +60,7 @@ class IngestaController extends Controller
     {
         $idFuente = $request->integer('id_fuente') ?: null;
         $usarIA = $request->has('usar_ia') ? $request->boolean('usar_ia') : null;
-        $resumen = $this->ingestaService->ejecutarFuentes($idFuente, $usarIA);
+        $resumen = $this->ingestaService->ejecutarFuentes($idFuente, $usarIA, $request->user());
 
         return response()->json([
             'message' => 'Proceso de ingesta finalizado.',

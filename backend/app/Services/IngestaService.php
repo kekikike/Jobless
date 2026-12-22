@@ -8,11 +8,13 @@ use App\Models\FuentePortal;
 use App\Models\Modalidad;
 use App\Models\OfertaLaboral;
 use App\Models\TareaIngesta;
+use App\Models\Usuario;
 use App\Repositories\Contracts\FuentePortalRepositoryInterface;
 use App\Repositories\Contracts\OfertaLaboralRepositoryInterface;
 use App\Repositories\Contracts\RegistroErrorRepositoryInterface;
 use App\Services\Ingesta\RegistroConectores;
 use App\Services\Ingesta\UtilIngesta;
+use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 use Throwable;
 
@@ -314,11 +316,17 @@ class IngestaService
      *
      * @return array{fuentes: int, procesadas: int, extraidas: int, creadas: int, duplicadas: int, errores: int}
      */
-    public function ejecutarFuentes(?int $idFuente = null, ?bool $usarIA = null): array
+    public function ejecutarFuentes(?int $idFuente = null, ?bool $usarIA = null, ?Usuario $usuario = null): array
     {
-        $fuentes = $idFuente
-            ? collect([$this->fuenteRepository->buscarPorId($idFuente)])->filter()
-            : $this->fuenteRepository->listarActivas();
+        if ($idFuente !== null) {
+            $fuente = $this->fuenteRepository->buscarPorId($idFuente);
+            if ($fuente !== null && $usuario !== null) {
+                Gate::forUser($usuario)->authorize('view', $fuente);
+            }
+            $fuentes = collect([$fuente])->filter();
+        } else {
+            $fuentes = $this->fuenteRepository->listarActivas($usuario);
+        }
 
         $activarIA = $usarIA ?? (bool) config('services.ingesta.usar_ia_por_defecto', false);
 

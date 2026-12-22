@@ -24,6 +24,7 @@ class PerfilResource extends JsonResource
             'formaciones' => FormacionResource::collection($this->whenLoaded('formaciones')),
             'experiencias' => ExperienciaResource::collection($this->whenLoaded('experiencias')),
             'habilidades' => HabilidadResource::collection($this->whenLoaded('habilidades')),
+            'idiomas' => IdiomaResource::collection($this->whenLoaded('idiomas')),
         ];
     }
 }

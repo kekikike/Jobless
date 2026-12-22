@@ -5,12 +5,15 @@ import { enlaceService, type EnlacePayload } from '@/services/enlaceService'
 import { formacionService, type FormacionPayload } from '@/services/formacionService'
 import { experienciaService, type ExperienciaPayload } from '@/services/experienciaService'
 import { habilidadService } from '@/services/habilidadService'
+import { idiomaService } from '@/services/idiomaService'
 import type {
   EnlaceProfesional,
   Experiencia,
   Formacion,
   Habilidad,
   HabilidadSyncItem,
+  Idioma,
+  IdiomaSyncItem,
   Perfil,
 } from '@/types/models'
 
@@ -23,13 +26,16 @@ export interface CriterioCompletitud {
 export const usePerfilStore = defineStore('perfil', () => {
   const perfil = ref<Perfil | null>(null)
   const catalogoHabilidades = ref<Habilidad[]>([])
+  const catalogoIdiomas = ref<Idioma[]>([])
   const loading = ref(false)
   const loadingCatalogo = ref(false)
+  const loadingCatalogoIdiomas = ref(false)
 
   const enlaces = computed<EnlaceProfesional[]>(() => perfil.value?.enlaces ?? [])
   const formaciones = computed<Formacion[]>(() => perfil.value?.formaciones ?? [])
   const experiencias = computed<Experiencia[]>(() => perfil.value?.experiencias ?? [])
   const habilidades = computed<Habilidad[]>(() => perfil.value?.habilidades ?? [])
+  const idiomas = computed<Idioma[]>(() => perfil.value?.idiomas ?? [])
 
   const criteriosCompletitud = computed<CriterioCompletitud[]>(() => {
     const actual = perfil.value
@@ -74,6 +80,7 @@ export const usePerfilStore = defineStore('perfil', () => {
   function limpiar(): void {
     perfil.value = null
     catalogoHabilidades.value = []
+    catalogoIdiomas.value = []
   }
 
   async function cargarPerfil(): Promise<Perfil> {
@@ -213,15 +220,35 @@ export const usePerfilStore = defineStore('perfil', () => {
     return actualizado
   }
 
+  async function cargarCatalogoIdiomas(buscar = ''): Promise<Idioma[]> {
+    loadingCatalogoIdiomas.value = true
+    try {
+      const lista = await idiomaService.buscarCatalogo(buscar)
+      catalogoIdiomas.value = lista
+      return lista
+    } finally {
+      loadingCatalogoIdiomas.value = false
+    }
+  }
+
+  async function sincronizarIdiomas(items: IdiomaSyncItem[]): Promise<Perfil> {
+    const actualizado = await idiomaService.sincronizarPerfil(items)
+    perfil.value = actualizado
+    return actualizado
+  }
+
   return {
     perfil,
     catalogoHabilidades,
+    catalogoIdiomas,
     loading,
     loadingCatalogo,
+    loadingCatalogoIdiomas,
     enlaces,
     formaciones,
     experiencias,
     habilidades,
+    idiomas,
     criteriosCompletitud,
     porcentajeCompletitud,
     limpiar,
@@ -238,5 +265,7 @@ export const usePerfilStore = defineStore('perfil', () => {
     eliminarExperiencia,
     cargarCatalogoHabilidades,
     sincronizarHabilidades,
+    cargarCatalogoIdiomas,
+    sincronizarIdiomas,
   }
 })

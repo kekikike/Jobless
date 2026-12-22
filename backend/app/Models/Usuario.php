@@ -66,4 +66,16 @@ class Usuario extends Authenticatable
         return $this->hasMany(Proyecto::class, 'id_usuario', 'id_usuario')
             ->orderByDesc('created_at');
     }
+
+    public function fuentes(): HasMany
+    {
+        return $this->hasMany(FuentePortal::class, 'id_usuario', 'id_usuario');
+    }
+
+    public function esAdmin(): bool
+    {
+        $this->loadMissing('rol');
+
+        return $this->rol?->nombre === 'admin';
+    }
 }

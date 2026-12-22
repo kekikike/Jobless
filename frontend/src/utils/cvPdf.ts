@@ -16,6 +16,10 @@ export interface CvEstructurado {
     nivel: string
     anios_experiencia: number
   }>
+  idiomas?: Array<{
+    nombre: string
+    nivel: string
+  }>
   experiencias: Array<{
     empresa: string
     cargo: string
@@ -72,6 +76,7 @@ const ETIQUETA_NIVEL: Record<string, string> = {
   basico: 'Básico',
   intermedio: 'Intermedio',
   avanzado: 'Avanzado',
+  nativo: 'Nativo',
 }
 
 function fechaCorta(fecha: string | null): string {
@@ -508,7 +513,34 @@ function dibujarCv(doc: jsPDF, data: CvEstructurado): void {
     }
   }
 
-  // 6. Enlaces
+  // 6. Idiomas
+  const idiomasLista = data.idiomas ?? []
+  if (idiomasLista.length) {
+    tituloSeccion(
+      'Idiomas',
+      !resumen &&
+        !data.experiencias.length &&
+        !data.habilidades.length &&
+        !data.proyectos.length &&
+        !data.formaciones.length,
+    )
+
+    const textoIdiomas = idiomasLista
+      .map((item) => `${item.nombre} (${ETIQUETA_NIVEL[item.nivel] ?? item.nivel})`)
+      .join(' · ')
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(8.7)
+    doc.setTextColor(INK[0], INK[1], INK[2])
+    const lineasIdiomas = doc.splitTextToSize(textoIdiomas, contentW) as string[]
+    for (const linea of lineasIdiomas) {
+      if (y + 4.3 > limiteInferior) nuevaPagina()
+      doc.text(linea, margenX, y)
+      y += 4.3
+    }
+    y += 2.6
+  }
+
+  // 7. Enlaces
   if (data.enlaces.length) {
     tituloSeccion(
       'Enlaces',
@@ -516,7 +548,8 @@ function dibujarCv(doc: jsPDF, data: CvEstructurado): void {
         !data.experiencias.length &&
         !data.habilidades.length &&
         !data.proyectos.length &&
-        !data.formaciones.length,
+        !data.formaciones.length &&
+        !idiomasLista.length,
     )
 
     for (const enlace of data.enlaces) {

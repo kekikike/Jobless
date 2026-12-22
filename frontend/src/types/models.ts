@@ -3,6 +3,8 @@ export type TipoHabilidad =
 
 export type NivelHabilidad = 'basico' | 'intermedio' | 'avanzado'
 
+export type NivelIdioma = 'basico' | 'intermedio' | 'avanzado' | 'nativo'
+
 export interface Rol {
   id_rol: number
   nombre: string
@@ -48,6 +50,17 @@ export interface HabilidadSyncItem {
   anios_experiencia: number
 }
 
+export interface Idioma {
+  id_idioma: number
+  nombre: string
+  nivel?: NivelIdioma
+}
+
+export interface IdiomaSyncItem {
+  id_idioma: number
+  nivel: NivelIdioma
+}
+
 export interface Perfil {
   id_perfil: number
   id_usuario: number
@@ -60,6 +73,7 @@ export interface Perfil {
   formaciones?: Formacion[]
   experiencias?: Experiencia[]
   habilidades?: Habilidad[]
+  idiomas?: Idioma[]
   proyectos?: ProyectoPortafolio[]
 }
 
@@ -81,6 +95,10 @@ export type EstadoPostulacion = 'postulado' | 'en_revision' | 'entrevista' | 'of
 
 export interface FuentePortal {
   id_fuente: number
+  id_usuario: number | null
+  es_base: boolean
+  puede_editar: boolean
+  puede_eliminar: boolean
   nombre: string
   url_base: string
   url?: string

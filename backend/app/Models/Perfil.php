@@ -55,6 +55,16 @@ class Perfil extends Model
         )->withPivot(['nivel', 'anios_experiencia']);
     }
 
+    public function idiomas(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Idioma::class,
+            'idioma_perfil',
+            'id_perfil',
+            'id_idioma'
+        )->withPivot(['nivel']);
+    }
+
     public function calculosAfinidad(): HasMany
     {
         return $this->hasMany(CalculoAfinidad::class, 'id_perfil', 'id_perfil');
