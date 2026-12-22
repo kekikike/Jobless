@@ -13,6 +13,8 @@ import Select from '@/components/ui/Select.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import Badge from '@/components/ui/Badge.vue'
 import ConfirmDeleteModal from '@/components/ui/ConfirmDeleteModal.vue'
+import TecnologiaLogo from '@/components/tecnologias/TecnologiaLogo.vue'
+import TecnologiaSelect from '@/components/tecnologias/TecnologiaSelect.vue'
 
 const perfilStore = usePerfilStore()
 const { getError, setFromError, clearAll } = useFormErrors()
@@ -56,13 +58,8 @@ const etiquetasTipo: Record<TipoHabilidad, string> = {
 
 const idsActuales = computed(() => new Set(perfilStore.habilidades.map((h) => h.id_habilidad)))
 
-const opcionesDisponibles = computed(() =>
-  perfilStore.catalogoHabilidades
-    .filter((h) => !idsActuales.value.has(h.id_habilidad))
-    .map((h) => ({
-      value: h.id_habilidad,
-      label: `${h.nombre} (${etiquetasTipo[h.tipo]})`,
-    })),
+const opcionesDisponibles = computed<Habilidad[]>(() =>
+  perfilStore.catalogoHabilidades.filter((h) => !idsActuales.value.has(h.id_habilidad)),
 )
 
 let searchTimeout: number | undefined
@@ -208,7 +205,7 @@ onMounted(() => {
           </div>
 
           <div class="md:col-span-4">
-            <Select
+            <TecnologiaSelect
               v-model="nuevaHabilidad.id_habilidad"
               label="Tecnología"
               :options="opcionesDisponibles"
@@ -266,12 +263,7 @@ onMounted(() => {
           class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-3.5 py-3 rounded-[var(--radius-md)] border border-border bg-surface-muted/30 hover:bg-surface hover:border-navy-200 transition-colors"
         >
           <div class="flex flex-wrap items-center gap-2.5">
-            <span
-              class="inline-flex items-center justify-center w-8 h-8 rounded-[var(--radius-sm)] bg-navy-100 text-navy-800 shrink-0"
-              aria-hidden="true"
-            >
-              <Code2 class="w-4 h-4" />
-            </span>
+            <TecnologiaLogo :nombre="hab.nombre" :tipo="hab.tipo" />
             <span class="text-sm font-semibold text-navy-950">{{ hab.nombre }}</span>
             <Badge variant="neutral">{{ etiquetasTipo[hab.tipo] }}</Badge>
             <Badge variant="navy">{{ etiquetasNivel[hab.nivel ?? 'basico'] }}</Badge>

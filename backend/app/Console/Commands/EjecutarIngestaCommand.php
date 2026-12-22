@@ -9,7 +9,7 @@ class EjecutarIngestaCommand extends Command
 {
     protected $signature = 'ingesta:ejecutar {--fuente= : ID de una fuente específica}';
 
-    protected $description = 'Ejecuta la extracción automatizada de ofertas laborales desde fuentes activas con Firecrawl (RF-06).';
+    protected $description = 'Ejecuta la extracción automatizada de ofertas laborales desde fuentes activas (conectores directos y Firecrawl como respaldo) (RF-06).';
 
     public function handle(IngestaService $ingestaService): int
     {
@@ -17,7 +17,9 @@ class EjecutarIngestaCommand extends Command
         $resumen = $ingestaService->ejecutarFuentes($idFuente);
 
         $this->info(sprintf(
-            'Ingesta completada — Procesadas: %d | Creadas: %d | Duplicadas: %d | Errores: %d',
+            'Ingesta completada — Fuentes: %d | Extraídas: %d | Procesadas: %d | Creadas: %d | Duplicadas: %d | Errores: %d',
+            $resumen['fuentes'],
+            $resumen['extraidas'],
             $resumen['procesadas'],
             $resumen['creadas'],
             $resumen['duplicadas'],

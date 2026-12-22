@@ -33,5 +33,31 @@ interface OfertaLaboralRepositoryInterface
     /** @return Collection<int, mixed> */
     public function distribucionPorModalidad(): Collection;
 
+    /**
+     * Conteo de ofertas vigentes por habilidad, aplicando búsqueda y modalidad (ignora el filtro de tecnologías).
+     *
+     * @param  array<string, mixed>  $filtros
+     * @return Collection<int, mixed>
+     */
+    public function facetasTecnologias(array $filtros = []): Collection;
+
+    /**
+     * Conteo de ofertas vigentes por modalidad, aplicando búsqueda, tecnologías e idioma
+     * (ignora el filtro de modalidad).
+     *
+     * @param  array<string, mixed>  $filtros
+     * @return Collection<int, mixed>
+     */
+    public function facetasModalidades(array $filtros = []): Collection;
+
+    /**
+     * Conteo de ofertas vigentes por idioma, aplicando búsqueda, modalidad y tecnologías
+     * (ignora el filtro de idioma).
+     *
+     * @param  array<string, mixed>  $filtros
+     * @return Collection<int, mixed>
+     */
+    public function facetasIdiomas(array $filtros = []): Collection;
+
     public function contarVigentes(): int;
 }

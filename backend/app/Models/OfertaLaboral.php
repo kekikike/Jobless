@@ -22,6 +22,7 @@ class OfertaLaboral extends Model
         'id_modalidad',
         'titulo',
         'descripcion',
+        'idioma',
         'salario_min',
         'salario_max',
         'moneda',

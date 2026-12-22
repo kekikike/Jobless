@@ -22,6 +22,7 @@ class CartaPresentacion extends Model
         'titulo',
         'contenido',
         'generada_con_ia',
+        'parametros_ia',
         'fecha_generacion',
         'fecha_edicion',
     ];
@@ -30,6 +31,7 @@ class CartaPresentacion extends Model
     {
         return [
             'generada_con_ia' => 'boolean',
+            'parametros_ia' => 'array',
             'fecha_generacion' => 'datetime',
             'fecha_edicion' => 'datetime',
         ];

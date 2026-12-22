@@ -15,6 +15,7 @@ class FuentePortalResource extends JsonResource
             'nombre' => $this->nombre,
             'url_base' => $this->url_base,
             'url' => $this->url_base,
+            'conector' => $this->conector,
             'activa' => (bool) $this->activa,
             'frecuencia_minutos' => (int) $this->frecuencia_minutos,
             'ofertas_count' => $this->whenCounted('ofertas'),

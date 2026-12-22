@@ -76,6 +76,7 @@ export interface ProyectoPortafolio {
 
 export type TipoFuente = 'bolsa_local' | 'remoto' | 'freelance'
 export type ModalidadOferta = 'remoto' | 'local' | 'hibrido' | 'freelance'
+export type IdiomaOferta = 'es' | 'en' | 'otro'
 export type EstadoPostulacion = 'postulado' | 'en_revision' | 'entrevista' | 'oferta' | 'cerrado'
 
 export interface FuentePortal {
@@ -83,6 +84,7 @@ export interface FuentePortal {
   nombre: string
   url_base: string
   url?: string
+  conector?: string | null
   activa: boolean
   frecuencia_minutos: number
   ofertas_count?: number
@@ -95,6 +97,7 @@ export interface OfertaLaboral {
   titulo: string
   empresa: string
   descripcion: string
+  idioma: IdiomaOferta
   requisitos: string | null
   salario: string | null
   modalidad: ModalidadOferta
@@ -106,6 +109,23 @@ export interface OfertaLaboral {
   fuente?: FuentePortal | null
   habilidades?: Habilidad[]
   created_at: string | null
+}
+
+export interface FacetaTecnologia {
+  id_habilidad: number
+  nombre: string
+  tipo: TipoHabilidad
+  total_ofertas: number
+}
+
+export interface FacetaModalidad {
+  modalidad: string
+  total: number
+}
+
+export interface FacetaIdioma {
+  idioma: IdiomaOferta
+  total: number
 }
 
 export interface ProyectoSugerido {
@@ -129,6 +149,34 @@ export interface AnalisisAfinidad {
   updated_at: string | null
 }
 
+export type TonoCarta = 'profesional' | 'cercano' | 'directo'
+export type IdiomaCarta = 'auto' | 'es' | 'en'
+export type LongitudCarta = 'corta' | 'media'
+export type EnfasisCarta = 'equilibrado' | 'tecnico' | 'proyectos' | 'liderazgo'
+export type AccionRefinamientoCarta =
+  | 'regenerar'
+  | 'acortar'
+  | 'ampliar'
+  | 'mas_tecnica'
+  | 'mas_cercana'
+  | 'mas_directa'
+
+export interface ParametrosCartaIA {
+  tono: TonoCarta
+  idioma: IdiomaCarta
+  longitud: LongitudCarta
+  enfasis: EnfasisCarta
+  id_proyecto?: number | null
+}
+
+export interface BorradorCarta {
+  titulo: string
+  contenido: string
+  generada_con_ia: boolean
+  parametros_ia: ParametrosCartaIA
+  advertencia: string | null
+}
+
 export interface CartaPresentacion {
   id_carta: number
   id_usuario: number
@@ -136,7 +184,10 @@ export interface CartaPresentacion {
   titulo: string
   contenido: string
   generada_con_ia: boolean
+  parametros_ia?: ParametrosCartaIA | null
   oferta?: OfertaLaboral | null
+  fecha_generacion?: string | null
+  fecha_edicion?: string | null
   created_at: string | null
   updated_at: string | null
 }

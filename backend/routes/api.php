@@ -79,6 +79,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Módulo 4: Generación y Gestión de Cartas de Presentación (RF-15, RF-17)
     Route::get('/cartas', [CartaController::class, 'index']);
     Route::post('/cartas/generar', [CartaController::class, 'generar']);
+    Route::post('/cartas/borrador', [CartaController::class, 'generarBorrador']);
+    Route::post('/cartas/{carta}/refinar', [CartaController::class, 'refinar']);
     Route::post('/cartas', [CartaController::class, 'store']);
     Route::put('/cartas/{carta}', [CartaController::class, 'update']);
     Route::delete('/cartas/{carta}', [CartaController::class, 'destroy']);

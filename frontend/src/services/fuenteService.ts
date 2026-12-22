@@ -4,6 +4,7 @@ import type { FuentePortal, OfertaLaboral, RegistroError } from '@/types/models'
 export interface FuentePayload {
   nombre?: string
   url_base?: string
+  conector?: string | null
   activa?: boolean
   frecuencia_minutos?: number
 }
@@ -51,13 +52,22 @@ export async function ingerirUrl(payload: {
 }
 
 export async function ejecutarFuentes(idFuente?: number): Promise<{
+  fuentes: number
   procesadas: number
+  extraidas: number
   creadas: number
   duplicadas: number
   errores: number
 }> {
   const { data } = await api.post<{
-    data: { procesadas: number; creadas: number; duplicadas: number; errores: number }
+    data: {
+      fuentes: number
+      procesadas: number
+      extraidas: number
+      creadas: number
+      duplicadas: number
+      errores: number
+    }
   }>('/ingesta/ejecutar', idFuente ? { id_fuente: idFuente } : {})
   return data.data
 }

@@ -83,11 +83,20 @@ class ModulosIntegracionTest extends TestCase
 
     public function test_analisis_afinidad_brechas_y_generacion_carta_con_ia_mock(): void
     {
-        $this->app->bind(AIProviderInterface::class, fn () => new class implements AIProviderInterface
+        $cartaMock = "Estimado equipo de contratación:\n\n"
+            ."Me dirijo a ustedes para expresar mi interés en formar parte de su equipo de desarrollo. Como desarrolladora full stack con experiencia en Laravel, Vue y MySQL, disfruto construir soluciones claras, mantenibles y orientadas a resultados que aporten valor real al negocio.\n\n"
+            ."A lo largo de mi experiencia he trabajado con APIs REST, bases de datos relacionales y flujos de integración continua, cuidando siempre la calidad del código y la experiencia de las personas usuarias. Disfruto aprender herramientas nuevas y aplicarlas con criterio, documentando decisiones y colaborando con el equipo para entregar de forma sostenible.\n\n"
+            ."Me motiva especialmente la oportunidad de sumar mi perfil a sus proyectos actuales, aportar iniciativa y seguir creciendo junto a un equipo que valora la mejora continua. Estoy convencida de que la combinación de mis habilidades técnicas y mi enfoque colaborativo puede contribuir positivamente a los objetivos de la organización.\n\n"
+            ."Quedo atenta a cualquier consulta y a la oportunidad de conversar sobre cómo mi experiencia puede complementar a su equipo. Muchas gracias por su tiempo y consideración.\n\n"
+            ."Saludos cordiales,\nLucía Fernández";
+
+        $this->app->bind(AIProviderInterface::class, fn () => new class($cartaMock) implements AIProviderInterface
         {
+            public function __construct(private readonly string $carta) {}
+
             public function generarTexto(string $prompt, array $opciones = []): string
             {
-                return 'Respuesta generada por Gemini Mock para pruebas.';
+                return $this->carta;
             }
 
             public function generarJson(string $prompt, array $opciones = []): array
@@ -122,7 +131,8 @@ class ModulosIntegracionTest extends TestCase
 
         $carta->assertCreated()
             ->assertJsonPath('data.generada_con_ia', true)
-            ->assertJsonPath('data.contenido', 'Respuesta generada por Gemini Mock para pruebas.');
+            ->assertJsonPath('data.contenido', $cartaMock)
+            ->assertJsonPath('data.parametros_ia.tono', 'profesional');
     }
 
     public function test_flujo_postulacion_kanban_y_dashboard(): void

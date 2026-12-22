@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { CheckCircle2, Circle, Download } from 'lucide-vue-next'
 import { usePerfilStore } from '@/stores/perfil'
 import api, { extractErrorMessage } from '@/services/api'
+import { generarCvPdf, nombreArchivoCv, type CvEstructurado } from '@/utils/cvPdf'
 import { useToast } from '@/composables/useToast'
 import Card from '@/components/ui/Card.vue'
 import Button from '@/components/ui/Button.vue'
@@ -39,17 +40,17 @@ const perfilCompleto = computed(() => perfilStore.porcentajeCompletitud === 100)
 async function exportarCv(): Promise<void> {
   exportandoCv.value = true
   try {
-    const { data } = await api.get<{ data: Record<string, unknown> }>('/perfil/exportar-cv')
-    const blob = new Blob([JSON.stringify(data.data, null, 2)], {
-      type: 'application/json;charset=utf-8',
-    })
+    const { data } = await api.get<{ data: CvEstructurado }>('/perfil/exportar-cv')
+    const blob = await generarCvPdf(data.data)
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = 'cv-estructurado-jobless.json'
+    link.download = nombreArchivoCv(data.data)
+    document.body.appendChild(link)
     link.click()
-    URL.revokeObjectURL(url)
-    showSuccess('CV estructurado exportado en formato JSON.')
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    showSuccess('CV exportado en formato PDF.')
   } catch (error) {
     showError(extractErrorMessage(error, 'No se pudo exportar el CV.'))
   } finally {
@@ -95,7 +96,13 @@ onBeforeUnmount(() => {
       title="Mi perfil profesional"
       description="Administra tus datos, enlaces, estudios, trayectoria laboral y stack técnico."
     >
-      <Button variant="secondary" size="sm" :loading="exportandoCv" @click="exportarCv">
+      <Button
+        variant="secondary"
+        size="sm"
+        :loading="exportandoCv"
+        title="Descargar CV en PDF"
+        @click="exportarCv"
+      >
         <Download class="w-3.5 h-3.5" aria-hidden="true" />
         Exportar CV
       </Button>

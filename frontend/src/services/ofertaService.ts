@@ -1,5 +1,13 @@
 import api from '@/services/api'
-import type { AnalisisAfinidad, ModalidadOferta, OfertaLaboral } from '@/types/models'
+import type {
+  AnalisisAfinidad,
+  FacetaIdioma,
+  FacetaModalidad,
+  FacetaTecnologia,
+  IdiomaOferta,
+  ModalidadOferta,
+  OfertaLaboral,
+} from '@/types/models'
 
 export interface OfertasPaginadasResponse {
   data: OfertaLaboral[]
@@ -8,16 +16,35 @@ export interface OfertasPaginadasResponse {
     last_page: number
     per_page: number
     total: number
+    facetas?: FacetaTecnologia[]
+    modalidades?: FacetaModalidad[]
+    idiomas?: FacetaIdioma[]
   }
 }
 
 export async function listarOfertas(params?: {
   buscar?: string
   modalidad?: ModalidadOferta | ''
+  idioma?: IdiomaOferta | ''
   id_habilidad?: number | ''
+  tecnologias?: number[]
+  modo?: 'any' | 'all'
   page?: number
+  por_pagina?: number
 }): Promise<OfertasPaginadasResponse> {
-  const { data } = await api.get<OfertasPaginadasResponse>('/ofertas', { params })
+  const tecnologias = params?.tecnologias?.length ? params.tecnologias.join(',') : undefined
+  const { data } = await api.get<OfertasPaginadasResponse>('/ofertas', {
+    params: {
+      buscar: params?.buscar,
+      modalidad: params?.modalidad || undefined,
+      idioma: params?.idioma || undefined,
+      id_habilidad: params?.id_habilidad,
+      tecnologias,
+      modo: params?.modo,
+      page: params?.page,
+      por_pagina: params?.por_pagina,
+    },
+  })
   return data
 }
 

@@ -13,6 +13,7 @@ use App\Repositories\Contracts\OfertaLaboralRepositoryInterface;
 use App\Repositories\Contracts\PerfilRepositoryInterface;
 use App\Repositories\Contracts\ProyectoPortafolioRepositoryInterface;
 use App\Repositories\Contracts\RegistroErrorRepositoryInterface;
+use Illuminate\Support\Collection;
 use Throwable;
 
 class AnalisisIAService
@@ -29,29 +30,32 @@ class AnalisisIAService
 
     /**
      * Extrae tecnologías demandadas por una vacante (RF-11) y las guarda en `habilidad_oferta`.
+     *
+     * @param  array<int, mixed>  $etiquetas  Etiquetas o skills textuales aportadas por el conector.
      */
-    public function extraerHabilidadesDeOferta(OfertaLaboral $oferta, bool $usarIA = false): OfertaLaboral
+    public function extraerHabilidadesDeOferta(OfertaLaboral $oferta, bool $usarIA = false, array $etiquetas = []): OfertaLaboral
     {
         $catalogo = $this->habilidadRepository->buscarCatalogo();
-        $textoCompleto = mb_strtolower($oferta->titulo.' '.$oferta->descripcion);
+        $etiquetasLimpias = array_values(array_unique(array_filter(array_map(
+            fn ($etiqueta) => is_scalar($etiqueta) ? mb_strtolower(trim((string) $etiqueta)) : '',
+            $etiquetas
+        ))));
 
-        $detectadas = [];
+        $textoCompleto = mb_strtolower(
+            $oferta->titulo.' '.$oferta->descripcion.' '.implode(' ', $etiquetasLimpias)
+        );
+        $textoBusqueda = preg_replace('/\s+/u', ' ', $textoCompleto) ?? $textoCompleto;
 
-        foreach ($catalogo as $habilidad) {
-            $nombre = mb_strtolower($habilidad->nombre);
-            $pattern = '/(?<![a-z0-9])'.preg_quote($nombre, '/').'(?![a-z0-9])/i';
-            if (preg_match($pattern, $textoCompleto)) {
-                $detectadas[$habilidad->id_habilidad] = ['obligatoria' => true];
-            }
-        }
+        $detectadas = $this->detectarHabilidadesLocales($catalogo, $textoBusqueda, $etiquetasLimpias);
 
         if ($usarIA) {
             try {
                 $nombresCatalogo = $catalogo->pluck('nombre')->implode(', ');
                 $prompt = sprintf(
-                    "Extrae las tecnologías requeridas en esta oferta laboral. Devuelve SOLO un JSON con la clave \"habilidades\" (array de strings) usando preferentemente nombres de este catálogo: [%s].\n\nTítulo: %s\nDescripción: %s",
+                    "Extrae las tecnologías requeridas en esta oferta laboral. Devuelve SOLO un JSON con la clave \"habilidades\" (array de strings) usando preferentemente nombres de este catálogo: [%s].\n\nTítulo: %s\nEtiquetas: %s\nDescripción: %s",
                     $nombresCatalogo,
                     $oferta->titulo,
+                    implode(', ', array_slice($etiquetasLimpias, 0, 20)),
                     mb_substr($oferta->descripcion, 0, 1400)
                 );
 
@@ -104,6 +108,98 @@ class AnalisisIAService
         }
 
         return $oferta->load(['fuente', 'empresa', 'modalidad', 'habilidades']);
+    }
+
+    /**
+     * Detección local (sin cuota de IA) del catálogo con alias frecuentes en ofertas reales.
+     *
+     * @param  Collection<int, Habilidad>  $catalogo
+     * @param  array<int, string>  $etiquetas
+     * @return array<int, array{obligatoria: bool}>
+     */
+    private function detectarHabilidadesLocales(Collection $catalogo, string $texto, array $etiquetas): array
+    {
+        $aliases = [
+            'vue.js' => ['vue', 'vuejs', 'vue 3', 'vue3', 'vue js'],
+            'node.js' => ['node', 'nodejs', 'node js'],
+            'express.js' => ['express', 'expressjs'],
+            'next.js' => ['nextjs', 'next js'],
+            'nuxt' => ['nuxtjs', 'nuxt.js'],
+            'nestjs' => ['nest.js'],
+            'tailwind css' => ['tailwind', 'tailwindcss'],
+            'postgresql' => ['postgres'],
+            'mongodb' => ['mongo'],
+            'sql server' => ['mssql'],
+            'oracle database' => ['oracle db', 'oracle'],
+            'kubernetes' => ['k8s'],
+            'github actions' => ['gh actions'],
+            'google cloud platform' => ['gcp'],
+            'microsoft azure' => ['azure'],
+            'aws' => ['amazon web services'],
+            '.net core' => ['.net', 'dotnet', 'asp.net'],
+            'html5' => ['html'],
+            'css3' => ['css'],
+            'api rest' => ['rest api', 'restful', 'api restful', 'apis rest'],
+            'pruebas unitarias' => ['prueba unitaria', 'unit test', 'unit tests', 'unit testing'],
+        ];
+
+        $detectadas = [];
+
+        foreach ($catalogo as $habilidad) {
+            $nombre = mb_strtolower(trim($habilidad->nombre));
+            if ($nombre === '') {
+                continue;
+            }
+
+            if ($nombre === 'go') {
+                if ($this->mencionaGo($texto, $etiquetas)) {
+                    $detectadas[$habilidad->id_habilidad] = ['obligatoria' => true];
+                }
+                continue;
+            }
+
+            if ($this->textoCoincide($texto, $nombre)) {
+                $detectadas[$habilidad->id_habilidad] = ['obligatoria' => true];
+                continue;
+            }
+
+            foreach ($aliases[$nombre] ?? [] as $alias) {
+                if ($this->textoCoincide($texto, $alias)) {
+                    $detectadas[$habilidad->id_habilidad] = ['obligatoria' => true];
+                    break;
+                }
+            }
+        }
+
+        return $detectadas;
+    }
+
+    private function textoCoincide(string $texto, string $termino): bool
+    {
+        $termino = trim($termino);
+        if ($termino === '') {
+            return false;
+        }
+        $pattern = '/(?<![a-z0-9])'.preg_quote($termino, '/').'(?![a-z0-9])/iu';
+
+        return (bool) preg_match($pattern, $texto);
+    }
+
+    /** @param array<int, string> $etiquetas */
+    private function mencionaGo(string $texto, array $etiquetas): bool
+    {
+        if (in_array('go', $etiquetas, true) || in_array('golang', $etiquetas, true)) {
+            return true;
+        }
+        if ($this->textoCoincide($texto, 'golang')) {
+            return true;
+        }
+
+        // Evita falsos positivos del verbo inglés «go»: exige contexto tecnológico cercano.
+        return (bool) preg_match(
+            '/\bgo\b[^.\n]{0,30}\b(developer|dev|engineer|programmer|backend|software|stack)\b|\b(developer|dev|engineer|programmer|backend|software)\b[^.\n]{0,30}\bgo\b/iu',
+            $texto
+        );
     }
 
     /**

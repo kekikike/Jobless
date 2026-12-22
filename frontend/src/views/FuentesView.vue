@@ -91,7 +91,7 @@ async function handleEjecutarFuentes(idFuente?: number): Promise<void> {
   ejecutandoLote.value = true
   try {
     const res = await ejecutarFuentes(idFuente)
-    const resumenTexto = `Ingesta completada: ${res.creadas} creadas, ${res.duplicadas} duplicadas, ${res.errores} errores.`
+    const resumenTexto = `Ingesta completada: ${res.extraidas} extraídas, ${res.creadas} nuevas, ${res.duplicadas} duplicadas, ${res.errores} errores.`
     if (res.errores > 0) {
       showError(`${resumenTexto} Revisa el panel de Monitoreo abajo.`)
     } else {
@@ -181,8 +181,8 @@ onMounted(cargarTodo)
   <div class="space-y-6">
     <PageHeader
       eyebrow="Ingesta y monitoreo"
-      title="Fuentes, Firecrawl y Monitoreo"
-      description="Administra portales de empleo, rastrea vacantes en tiempo real con Firecrawl y supervisa errores."
+      title="Fuentes, conectores y Monitoreo"
+      description="Administra portales de empleo con conectores directos por fuente, usa Firecrawl como respaldo y supervisa errores."
     >
       <Button
         variant="secondary"
@@ -283,6 +283,10 @@ onMounted(cargarTodo)
                 <Badge :variant="fuente.activa ? 'success' : 'neutral'" dot :pulse="fuente.activa">
                   {{ fuente.activa ? 'Activa' : 'Pausada' }}
                 </Badge>
+                <Badge v-if="fuente.conector" variant="violet">
+                  Conector {{ fuente.conector }}
+                </Badge>
+                <Badge v-else variant="neutral">Respaldo Firecrawl</Badge>
                 <Badge variant="navy">Cada {{ fuente.frecuencia_minutos }} min</Badge>
               </div>
               <p class="text-xs text-ink-500 truncate font-mono">{{ fuente.url_base }}</p>
@@ -326,7 +330,7 @@ onMounted(cargarTodo)
       <Card
         eyebrow="Actividad"
         title="Historial de ejecuciones de ingesta"
-        description="Registro de tareas ejecutadas con Firecrawl (extraídas vs. nuevas deduplicadas)."
+        description="Tareas ejecutadas por conector directo (o Firecrawl de respaldo): extraídas vs. nuevas deduplicadas."
       >
         <p v-if="tareas.length === 0" class="text-sm text-ink-500 py-2">
           Aún no se registraron ejecuciones de ingesta.

@@ -30,6 +30,7 @@ import StatCard from '@/components/ui/StatCard.vue'
 import ProgressBar from '@/components/ui/ProgressBar.vue'
 import ProgressRing from '@/components/ui/ProgressRing.vue'
 import AnimatedNumber from '@/components/ui/AnimatedNumber.vue'
+import TecnologiaLogo from '@/components/tecnologias/TecnologiaLogo.vue'
 
 const authStore = useAuthStore()
 const perfilStore = usePerfilStore()
@@ -179,10 +180,10 @@ onMounted(async () => {
 
         <ul v-else class="space-y-4">
           <li v-for="(tech, index) in dashboard.mercado.top_tecnologias" :key="tech.id_habilidad">
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 sm:gap-3">
               <span
                 :class="[
-                  'inline-flex items-center justify-center w-7 h-7 rounded-[var(--radius-sm)] font-mono text-[11px] font-bold shrink-0',
+                  'inline-flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-[var(--radius-sm)] font-mono text-[10px] sm:text-[11px] font-bold shrink-0',
                   index === 0
                     ? 'bg-acid-300 text-navy-950'
                     : index < 3
@@ -193,10 +194,13 @@ onMounted(async () => {
               >
                 {{ String(index + 1).padStart(2, '0') }}
               </span>
+              <TecnologiaLogo :nombre="tech.nombre" :tipo="tech.tipo" />
               <div class="min-w-0 flex-1 space-y-1.5">
-                <div class="flex items-center justify-between gap-2 text-xs">
-                  <span class="font-semibold text-navy-950 truncate">{{ tech.nombre }}</span>
-                  <span class="text-ink-500 tabular-nums shrink-0">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                  <span class="min-w-[5.5rem] flex-1 truncate font-semibold text-navy-950">
+                    {{ tech.nombre }}
+                  </span>
+                  <span class="ml-auto text-ink-500 tabular-nums shrink-0">
                     {{ tech.total_ofertas }}
                     {{ tech.total_ofertas === 1 ? 'oferta' : 'ofertas' }} ·
                     <span class="font-semibold text-navy-800">{{ tech.porcentaje }}%</span>

@@ -48,4 +48,16 @@ return [
         'timeout' => (int) env('GEMINI_TIMEOUT', 30),
     ],
 
+    'ingesta' => [
+        'max_ofertas_por_fuente' => (int) env('INGESTA_MAX_OFERTAS_POR_FUENTE', 30),
+        'timeout' => (int) env('INGESTA_TIMEOUT', 25),
+        'usar_ia_por_defecto' => (bool) env('INGESTA_USAR_IA', false),
+        'endpoints' => [
+            'remoteok' => env('INGESTA_ENDPOINT_REMOTEOK', 'https://remoteok.com/api'),
+            'wwr' => env('INGESTA_ENDPOINT_WWR', 'https://weworkremotely.com/categories/remote-programming-jobs.rss'),
+            'arbeitnow' => env('INGESTA_ENDPOINT_ARBEITNOW', 'https://www.arbeitnow.com/api/job-board-api'),
+            'jobicy' => env('INGESTA_ENDPOINT_JOBICY', 'https://jobicy.com/api/v2/remote-jobs?count=50&industry=engineering'),
+        ],
+    ],
+
 ];

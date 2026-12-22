@@ -29,6 +29,7 @@ class OfertaLaboralResource extends JsonResource
             'empresa' => $this->whenLoaded('empresa', fn () => $this->empresa?->nombre, ''),
             'modalidad' => $this->whenLoaded('modalidad', fn () => $this->modalidad?->nombre, 'remoto'),
             'descripcion' => $this->descripcion,
+            'idioma' => $this->idioma ?? 'otro',
             'salario_min' => $this->salario_min,
             'salario_max' => $this->salario_max,
             'moneda' => $this->moneda,

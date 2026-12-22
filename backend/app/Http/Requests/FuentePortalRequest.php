@@ -38,6 +38,12 @@ class FuentePortalRequest extends FormRequest
                 'max:255',
                 Rule::unique('fuentes_portales', 'url_base')->ignore($fuenteId, 'id_fuente'),
             ],
+            'conector' => [
+                'sometimes',
+                'nullable',
+                'string',
+                Rule::in(['remoteok', 'wwr', 'trabajopolis', 'workana', 'arbeitnow', 'jobicy']),
+            ],
             'activa' => ['sometimes', 'boolean'],
             'frecuencia_minutos' => ['sometimes', 'integer', 'min:15', 'max:10080'],
         ];

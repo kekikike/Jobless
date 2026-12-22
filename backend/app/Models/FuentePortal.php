@@ -17,6 +17,7 @@ class FuentePortal extends Model
     protected $fillable = [
         'nombre',
         'url_base',
+        'conector',
         'activa',
         'frecuencia_minutos',
     ];
